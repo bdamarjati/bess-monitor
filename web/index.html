@@ -115,7 +115,7 @@ select { min-height: 44px; background: var(--card); color: var(--text); border: 
   .ef-node { padding: 10px 6px; } .ef-name { font-size: 12px; } .ef-val { font-size: 16px; }
 }
 
-/* battery view */
+/* battery + cell cards (dashboard) */
 .gauge-wrap { flex: 1 1 260px; min-width: 0; display: flex; align-items: center; justify-content: center; background: var(--tile); border-radius: 16px; padding: 20px; }
 .gauge { position: relative; width: 100%; max-width: 260px; aspect-ratio: 1 / 1; }
 .gauge svg { display: block; width: 100%; height: 100%; }
@@ -167,7 +167,6 @@ footer.note { font-size: 12px; color: var(--text2); padding: 8px 0 16px; }
   </div>
   <nav aria-label="Pages">
     <a class="pill" href="#dashboard" data-view="dashboard">Dashboard</a>
-    <a class="pill" href="#battery" data-view="battery">Battery</a>
     <a class="pill" href="#history" data-view="history">History</a>
   </nav>
   <form class="logout" method="post" action="/logout">
@@ -202,8 +201,9 @@ footer.note { font-size: 12px; color: var(--text2); padding: 8px 0 16px; }
     <div><strong id="stale-title">Stale data.</strong> <span id="stale-text"></span></div>
   </div>
 
-  <!-- Dashboard -->
-  <section class="card ef-card" id="v-dashboard" aria-labelledby="ef-h">
+  <!-- Dashboard: energy flow, then battery and cell details -->
+  <div id="v-dashboard" style="display:flex;flex-direction:column;gap:16px">
+  <section class="card ef-card" aria-labelledby="ef-h">
     <div class="card-head">
       <h2 id="ef-h">Energy flow</h2>
       <span class="muted">Arrows show the direction of power flow</span>
@@ -251,8 +251,7 @@ footer.note { font-size: 12px; color: var(--text2); padding: 8px 0 16px; }
     <div class="muted" id="flow-paused" style="color:var(--stale);text-align:center" hidden>Flow animation is paused because the data is stale.</div>
   </section>
 
-  <!-- Battery -->
-  <div class="row" id="v-battery" hidden>
+  <div class="row">
     <section class="card" style="flex:1 1 420px" aria-labelledby="bat-h">
       <div class="card-head">
         <h2 id="bat-h">Battery</h2>
@@ -287,6 +286,7 @@ footer.note { font-size: 12px; color: var(--text2); padding: 8px 0 16px; }
       <div class="cells" id="cells" role="img" aria-label="Cell voltages"></div>
       <div class="muted" id="cells-note"></div>
     </section>
+  </div>
   </div>
 
   <!-- History -->
@@ -329,7 +329,7 @@ footer.note { font-size: 12px; color: var(--text2); padding: 8px 0 16px; }
 "use strict";
 const LATEST_MS = 5000, HISTORY_MS = 30000, STALE_S = 60, CHART_H = 180;
 const RANGES = [1, 6, 24, 168, 720, 2160, 8760];
-const VIEWS = ["dashboard", "battery", "history"];
+const VIEWS = ["dashboard", "history"];
 
 const state = {
   device: localStorage.getItem("device") || "",
@@ -372,7 +372,7 @@ async function getJSON(url) {
 }
 const q = () => "device_id=" + encodeURIComponent(state.device);
 
-// ---------- routing (#dashboard, #battery, #history) ----------
+// ---------- routing (#dashboard, #history; anything else, e.g. an old #battery link, shows the dashboard) ----------
 function route() {
   const v = location.hash.slice(1);
   state.view = VIEWS.includes(v) ? v : "dashboard";

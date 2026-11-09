@@ -11,8 +11,7 @@ Browser -> Caddy (HTTPS) -> bess-monitor (127.0.0.1:8080)
 
 ## Features
 
-- **Dashboard**: system status (OK / Fault and error code), a stale-data warning, and live energy flow between solar, grid, inverter, load and battery.
-- **Battery**: SoC gauge, SoH, voltage, current, temperatures, and per-cell voltages with the lowest and highest cell highlighted.
+- **Dashboard**: system status (OK / Fault and error code), a stale-data warning, live energy flow between solar, grid, inverter, load and battery, then battery details (SoC gauge, SoH, voltage, current, temperatures) and per-cell voltages with the lowest and highest cell highlighted.
 - **History**: SoC, power, battery current and cell range charts over 1h, 6h, 24h, 7d, 30d, 90d or 1y.
 - **Data tiers**: raw readings are rolled up into 1-minute and 1-hour averages. A fault is kept as the max, so it is never averaged away.
 - **Sign-in**: one user, signed session cookie, and a lockout after repeated failed attempts.
