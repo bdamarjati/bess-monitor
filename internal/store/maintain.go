@@ -132,12 +132,12 @@ func (s *Store) aggregate(ctx context.Context, t tier, device string, from, to i
 	res, err := s.db.ExecContext(ctx, fmt.Sprintf(`
 		INSERT OR REPLACE INTO %[2]s (
 			device_id, ts, status, error_code,
-			bat_soc, bat_soh, bat_voltage, bat_current, cell_min_mv, cell_max_mv,
+			bat_soc, bat_soh, bat_voltage, bat_current, bat_temp, cell_min_mv, cell_max_mv,
 			solar_voltage, solar_current, solar_power,
 			grid_voltage, grid_current, grid_power, grid_freq,
 			load_voltage, load_current, load_power, load_freq)
 		SELECT device_id, (ts / ?1) * ?1 AS b, max(status), max(error_code),
-			avg(bat_soc), avg(bat_soh), avg(bat_voltage), avg(bat_current), min(cell_min_mv), max(cell_max_mv),
+			avg(bat_soc), avg(bat_soh), avg(bat_voltage), avg(bat_current), avg(bat_temp), min(cell_min_mv), max(cell_max_mv),
 			avg(solar_voltage), avg(solar_current), avg(solar_power),
 			avg(grid_voltage), avg(grid_current), avg(grid_power), avg(grid_freq),
 			avg(load_voltage), avg(load_current), avg(load_power), avg(load_freq)

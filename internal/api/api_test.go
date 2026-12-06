@@ -13,8 +13,9 @@ import (
 )
 
 type fakeStore struct {
-	devices []store.Device
-	gotID   string
+	devices       []store.Device
+	gotID         string
+	gotResolution int64
 }
 
 func (f *fakeStore) Devices(context.Context) ([]store.Device, error) { return f.devices, nil }
@@ -27,9 +28,15 @@ func (f *fakeStore) Latest(_ context.Context, id string) (ingest.Reading, error)
 	return ingest.Reading{DeviceID: id, TS: 123}, nil
 }
 
-func (f *fakeStore) History(_ context.Context, id string, _, _ int64, _ int) (*store.Series, error) {
+func (f *fakeStore) History(_ context.Context, id string, _, _ int64, _ int, resolution int64) (*store.Series, error) {
 	f.gotID = id
+	f.gotResolution = resolution
 	return &store.Series{TS: []int64{}}, nil
+}
+
+func (f *fakeStore) Events(_ context.Context, id string, _ int) ([]store.Event, error) {
+	f.gotID = id
+	return []store.Event{}, nil
 }
 
 func get(t *testing.T, h http.Handler, url string) (int, string) {
@@ -73,6 +80,23 @@ func TestHistoryHoursValidation(t *testing.T) {
 		if code, _ := get(t, h, "/api/history?hours="+q); code != 200 {
 			t.Errorf("hours=%s: code=%d, want 200", q, code)
 		}
+	}
+}
+
+func TestHistoryResolution(t *testing.T) {
+	st := &fakeStore{devices: []store.Device{{ID: "a"}}}
+	h := newTest(st)
+	if code, _ := get(t, h, "/api/history?hours=24&resolution=15m"); code != 200 || st.gotResolution != 900 {
+		t.Errorf("15m resolution: code=%d seconds=%d", code, st.gotResolution)
+	}
+	if code, _ := get(t, h, "/api/history?hours=8760&resolution=1h"); code != 200 || st.gotResolution != 3600 {
+		t.Errorf("1h resolution: code=%d seconds=%d", code, st.gotResolution)
+	}
+	if code, _ := get(t, h, "/api/history?hours=2161&resolution=15m"); code != 400 {
+		t.Errorf("15m over 90 days: code=%d, want 400", code)
+	}
+	if code, _ := get(t, h, "/api/history?hours=24&resolution=5m"); code != 400 {
+		t.Errorf("unsupported resolution: code=%d, want 400", code)
 	}
 }
 

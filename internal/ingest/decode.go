@@ -10,8 +10,10 @@ import (
 )
 
 const (
-	StatusOK    = 0
-	StatusFault = 255
+	StatusOK       = 0
+	StatusFault    = 255
+	minCellVoltage = 2500
+	maxCellVoltage = 4500
 )
 
 // Reading is one validated telemetry message. Pointer fields are optional
@@ -19,7 +21,7 @@ const (
 type Reading struct {
 	DeviceID string  `json:"device_id"`
 	TS       int64   `json:"ts"` // server receive time, unix seconds UTC
-	Status   int     `json:"status"`
+	Status   float64 `json:"status"`
 	Battery  Battery `json:"battery"`
 	Solar    DC      `json:"solar"`
 	Grid     AC      `json:"grid"`
@@ -54,7 +56,7 @@ type AC struct {
 // Keep all knowledge of the wire format in this file.
 type wire struct {
 	DeviceID *string  `json:"device_id"`
-	Status   *int     `json:"status"`
+	Status   *float64 `json:"status"`
 	Battery  *Battery `json:"battery"`
 	Solar    *DC      `json:"solar"`
 	Grid     *AC      `json:"grid"`
@@ -70,6 +72,7 @@ func Decode(data []byte, received time.Time) (Reading, error) {
 	if err := validate(&w); err != nil {
 		return Reading{}, err
 	}
+	w.Battery.CellVoltage = filterCellVoltages(w.Battery.CellVoltage)
 	return Reading{
 		DeviceID: *w.DeviceID,
 		TS:       received.UTC().Unix(),
@@ -96,8 +99,8 @@ func validate(w *wire) error {
 	case w.Load == nil:
 		return errors.New("missing load")
 	}
-	if *w.Status != StatusOK && *w.Status != StatusFault {
-		return fmt.Errorf("invalid status %d", *w.Status)
+	if !finite(*w.Status) {
+		return fmt.Errorf("invalid status %v", *w.Status)
 	}
 
 	b := w.Battery
@@ -139,6 +142,16 @@ func percent(name string, p *float64) error {
 }
 
 func finite(v float64) bool { return !math.IsNaN(v) && !math.IsInf(v, 0) }
+
+func filterCellVoltages(values []float64) []float64 {
+	filtered := values[:0]
+	for _, v := range values {
+		if v > minCellVoltage && v < maxCellVoltage {
+			filtered = append(filtered, v)
+		}
+	}
+	return filtered
+}
 
 // CellMinMax returns the lowest and highest cell voltage in mV.
 // ok is false when there are no cells.

@@ -40,6 +40,7 @@ type device struct {
 	id         string
 	clock      time.Duration // simulated time of day
 	soc, soh   float64
+	demo       bool
 	solarPeak  float64 // W
 	loadBase   float64 // W
 	cellOffset [cells]float64
@@ -48,7 +49,7 @@ type device struct {
 	errCode    int
 }
 
-func newDevice(id string) *device {
+func newDevice(id string, demo bool) *device {
 	d := &device{
 		id:        id,
 		clock:     6 * time.Hour,
@@ -56,10 +57,18 @@ func newDevice(id string) *device {
 		soh:       97 + rand.Float64()*3,
 		solarPeak: 700 + rand.Float64()*300,
 		loadBase:  150 + rand.Float64()*100,
+		demo:      demo,
 		temps:     [2]float64{ambientC, ambientC},
 	}
+	if demo {
+		d.soc, d.soh, d.solarPeak, d.loadBase = 68, 98.5, 850, 210
+	}
 	for i := range d.cellOffset {
-		d.cellOffset[i] = rand.NormFloat64() * 3 // small per-cell imbalance, mV
+		if demo {
+			d.cellOffset[i] = float64(i%4-2) * 1.5
+		} else {
+			d.cellOffset[i] = rand.NormFloat64() * 3 // small per-cell imbalance, mV
+		}
 	}
 	return d
 }
@@ -115,14 +124,28 @@ func (d *device) step(dt time.Duration, faultP float64) map[string]any {
 	}
 
 	status := 0
-	if d.faultLeft == 0 && rand.Float64() < faultP {
-		d.faultLeft, d.errCode = 3+rand.Intn(8), 1+rand.Intn(20)
-	}
-	if d.faultLeft > 0 {
-		d.faultLeft--
-		status = 255
+	if d.demo {
+		// Fixed simulated-time windows create repeatable events for the dashboard.
+		// A battery warning appears first, followed later by a device fault window.
+		h := d.clock.Hours()
+		switch {
+		case h >= 10 && h < 13:
+			d.errCode = 3
+		case h >= 15 && h < 18:
+			status, d.errCode = 255, 7
+		default:
+			d.errCode = 0
+		}
 	} else {
-		d.errCode = 0
+		if d.faultLeft == 0 && rand.Float64() < faultP {
+			d.faultLeft, d.errCode = 3+rand.Intn(8), 1+rand.Intn(20)
+		}
+		if d.faultLeft > 0 {
+			d.faultLeft--
+			status = 255
+		} else {
+			d.errCode = 0
+		}
 	}
 
 	solarV := 0.0
@@ -166,15 +189,16 @@ func main() {
 	speed := flag.Float64("speed", 60, "simulated seconds per real second (60 = 1 day in 24 min)")
 	faultP := flag.Float64("fault", 0, "probability (0-1) per message of starting a fault")
 	badP := flag.Float64("bad", 0, "probability (0-1) per message of sending a malformed payload")
+	demo := flag.Bool("demo", false, "use stable sample values and scheduled status/error changes for UI demos")
 	flag.Parse()
 
-	if err := run(strings.Split(*devices, ","), *interval, *speed, *faultP, *badP); err != nil {
+	if err := run(strings.Split(*devices, ","), *interval, *speed, *faultP, *badP, *demo); err != nil {
 		slog.Error("fatal", "err", err)
 		os.Exit(1)
 	}
 }
 
-func run(ids []string, interval time.Duration, speed, faultP, badP float64) error {
+func run(ids []string, interval time.Duration, speed, faultP, badP float64, demo bool) error {
 	cfg, err := config.Load()
 	if err != nil {
 		return fmt.Errorf("config: %w", err)
@@ -201,10 +225,10 @@ func run(ids []string, interval time.Duration, speed, faultP, badP float64) erro
 	devs := make([]*device, 0, len(ids))
 	for _, id := range ids {
 		if id = strings.TrimSpace(id); id != "" {
-			devs = append(devs, newDevice(id))
+			devs = append(devs, newDevice(id, demo))
 		}
 	}
-	slog.Info("publishing", "broker", cfg.MQTTURL, "devices", len(devs), "interval", interval, "speed", speed)
+	slog.Info("publishing", "broker", cfg.MQTTURL, "devices", len(devs), "interval", interval, "speed", speed, "demo", demo)
 
 	simStep := time.Duration(float64(interval) * speed)
 	tick := time.NewTicker(interval)

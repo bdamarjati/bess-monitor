@@ -55,6 +55,38 @@ func TestDecodeOptionalFieldsMissing(t *testing.T) {
 	}
 }
 
+func TestDecodeAcceptsDecimalStatus(t *testing.T) {
+	msg := strings.Replace(sample, `"status": 0`, `"status": 42.5`, 1)
+	r, err := Decode([]byte(msg), now)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if r.Status != 42.5 {
+		t.Fatalf("status = %v, want 42.5", r.Status)
+	}
+}
+
+func TestDecodeFiltersCellVoltagesOutsideValidRange(t *testing.T) {
+	msg := strings.Replace(sample, `[3210, 3209, 3211, 3210, 3210, 3212, 3208]`, `[2500, 2500.1, 3200, 4499.9, 4500]`, 1)
+	r, err := Decode([]byte(msg), now)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	want := []float64{2500.1, 3200, 4499.9}
+	if len(r.Battery.CellVoltage) != len(want) {
+		t.Fatalf("cell voltages = %v, want %v", r.Battery.CellVoltage, want)
+	}
+	for i, v := range want {
+		if r.Battery.CellVoltage[i] != v {
+			t.Fatalf("cell voltages = %v, want %v", r.Battery.CellVoltage, want)
+		}
+	}
+	lo, hi, ok := r.Battery.CellMinMax()
+	if !ok || lo != 2500 || hi != 4500 {
+		t.Fatalf("cell min/max = %d,%d,%v, want 2500,4499,true", lo, hi, ok)
+	}
+}
+
 func TestDecodeInvalid(t *testing.T) {
 	cases := map[string]string{
 		"empty":          ``,
@@ -63,7 +95,7 @@ func TestDecodeInvalid(t *testing.T) {
 		"missing device": strings.Replace(sample, `"device_id": "MOS-AIO-30001",`, ``, 1),
 		"empty device":   strings.Replace(sample, `"MOS-AIO-30001"`, `""`, 1),
 		"missing status": strings.Replace(sample, `"status": 0,`, ``, 1),
-		"bad status":     strings.Replace(sample, `"status": 0`, `"status": 7`, 1),
+		"status object":  strings.Replace(sample, `"status": 0`, `"status": {}`, 1),
 		"status string":  strings.Replace(sample, `"status": 0`, `"status": "ok"`, 1),
 		"missing grid":   `{"device_id":"d1","status":0,"battery":{},"solar":{},"load":{}}`,
 		"battery null":   `{"device_id":"d1","status":0,"battery":null,"solar":{},"grid":{},"load":{}}`,

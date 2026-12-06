@@ -17,12 +17,13 @@ CREATE TABLE IF NOT EXISTS readings (
 	id            INTEGER PRIMARY KEY,
 	device_id     TEXT NOT NULL,
 	ts            INTEGER NOT NULL,
-	status        INTEGER,
+	status        REAL,
 	error_code    INTEGER,
 	bat_soc       REAL,
 	bat_soh       REAL,
 	bat_voltage   REAL,
 	bat_current   REAL,
+	bat_temp      REAL,
 	bat_temps     TEXT,
 	bat_cells     TEXT,
 	cell_min_mv   INTEGER,
@@ -49,12 +50,13 @@ const rollupTable = `
 CREATE TABLE IF NOT EXISTS %s (
 	device_id     TEXT NOT NULL,
 	ts            INTEGER NOT NULL,
-	status        INTEGER,
+	status        REAL,
 	error_code    INTEGER,
 	bat_soc       REAL,
 	bat_soh       REAL,
 	bat_voltage   REAL,
 	bat_current   REAL,
+	bat_temp      REAL,
 	cell_min_mv   INTEGER,
 	cell_max_mv   INTEGER,
 	solar_voltage REAL,
@@ -71,15 +73,24 @@ CREATE TABLE IF NOT EXISTS %s (
 	PRIMARY KEY (device_id, ts)
 );`
 
-var schema = baseSchema + fmt.Sprintf(rollupTable, "readings_1m") + fmt.Sprintf(rollupTable, "readings_1h")
+const eventSchema = `CREATE TABLE IF NOT EXISTS device_events (
+	id INTEGER PRIMARY KEY,
+	device_id TEXT NOT NULL,
+	ts INTEGER NOT NULL,
+	status REAL,
+	error_code INTEGER
+);
+CREATE INDEX IF NOT EXISTS device_events_device_ts ON device_events(device_id, ts DESC);`
+
+var schema = baseSchema + fmt.Sprintf(rollupTable, "readings_1m") + fmt.Sprintf(rollupTable, "readings_1h") + eventSchema
 
 const insertSQL = `INSERT INTO readings (
 	device_id, ts, status, error_code,
-	bat_soc, bat_soh, bat_voltage, bat_current, bat_temps, bat_cells, cell_min_mv, cell_max_mv,
+	bat_soc, bat_soh, bat_voltage, bat_current, bat_temp, bat_temps, bat_cells, cell_min_mv, cell_max_mv,
 	solar_voltage, solar_current, solar_power,
 	grid_voltage, grid_current, grid_power, grid_freq,
 	load_voltage, load_current, load_power, load_freq
-) VALUES (?,?,?,?, ?,?,?,?,?,?,?,?, ?,?,?, ?,?,?,?, ?,?,?,?)`
+) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`
 
 type Store struct {
 	db *sql.DB
@@ -98,7 +109,45 @@ func Open(path string) (*Store, error) {
 		db.Close()
 		return nil, fmt.Errorf("apply schema: %w", err)
 	}
+	if err := ensureColumn(db, "readings", "bat_temp", "REAL"); err != nil {
+		db.Close()
+		return nil, err
+	}
+	if err := ensureColumn(db, "readings_1m", "bat_temp", "REAL"); err != nil {
+		db.Close()
+		return nil, err
+	}
+	if err := ensureColumn(db, "readings_1h", "bat_temp", "REAL"); err != nil {
+		db.Close()
+		return nil, err
+	}
 	return &Store{db: db}, nil
+}
+
+func ensureColumn(db *sql.DB, table, column, typ string) error {
+	rows, err := db.Query("PRAGMA table_info(" + table + ")")
+	if err != nil {
+		return fmt.Errorf("inspect %s schema: %w", table, err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var cid, notnull, pk int
+		var name, dataType string
+		var def any
+		if err := rows.Scan(&cid, &name, &dataType, &notnull, &def, &pk); err != nil {
+			return fmt.Errorf("inspect %s schema: %w", table, err)
+		}
+		if name == column {
+			return nil
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	if _, err := db.Exec("ALTER TABLE " + table + " ADD COLUMN " + column + " " + typ); err != nil {
+		return fmt.Errorf("migrate %s.%s: %w", table, column, err)
+	}
+	return nil
 }
 
 func (s *Store) Close() error { return s.db.Close() }
@@ -118,8 +167,25 @@ func (s *Store) Insert(ctx context.Context, rs []ingest.Reading) error {
 	defer stmt.Close()
 
 	for _, r := range rs {
+		var prevStatus sql.NullFloat64
+		var prevError sql.NullInt64
+		err := tx.QueryRowContext(ctx, `SELECT status, error_code FROM readings WHERE device_id=? ORDER BY ts DESC, id DESC LIMIT 1`, r.DeviceID).Scan(&prevStatus, &prevError)
+		if err != nil && err != sql.ErrNoRows {
+			return fmt.Errorf("read prior state %s: %w", r.DeviceID, err)
+		}
 		if _, err := stmt.ExecContext(ctx, args(r)...); err != nil {
 			return fmt.Errorf("insert %s: %w", r.DeviceID, err)
+		}
+		statusChanged := err == sql.ErrNoRows || !prevStatus.Valid || prevStatus.Float64 != r.Status
+		var errCode int64
+		if r.Battery.ErrorCode != nil {
+			errCode = int64(*r.Battery.ErrorCode)
+		}
+		errorChanged := err == sql.ErrNoRows || prevError.Valid != (r.Battery.ErrorCode != nil) || (prevError.Valid && prevError.Int64 != errCode)
+		if statusChanged || errorChanged {
+			if _, err := tx.ExecContext(ctx, `INSERT INTO device_events(device_id,ts,status,error_code) VALUES(?,?,?,?)`, r.DeviceID, r.TS, r.Status, r.Battery.ErrorCode); err != nil {
+				return fmt.Errorf("record event %s: %w", r.DeviceID, err)
+			}
 		}
 	}
 	if err := tx.Commit(); err != nil {
@@ -137,11 +203,22 @@ func args(r ingest.Reading) []any {
 	}
 	return []any{
 		r.DeviceID, r.TS, r.Status, b.ErrorCode,
-		b.SoC, b.SoH, b.Voltage, b.Current, jsonArray(b.Temperature), jsonArray(b.CellVoltage), cellMin, cellMax,
+		b.SoC, b.SoH, b.Voltage, b.Current, average(b.Temperature), jsonArray(b.Temperature), jsonArray(b.CellVoltage), cellMin, cellMax,
 		r.Solar.Voltage, r.Solar.Current, r.Solar.Power,
 		r.Grid.Voltage, r.Grid.Current, r.Grid.Power, r.Grid.Freq,
 		r.Load.Voltage, r.Load.Current, r.Load.Power, r.Load.Freq,
 	}
+}
+
+func average(v []float64) any {
+	if len(v) == 0 {
+		return nil
+	}
+	total := 0.0
+	for _, n := range v {
+		total += n
+	}
+	return total / float64(len(v))
 }
 
 // jsonArray encodes a slice as JSON text, or NULL when absent.

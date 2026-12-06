@@ -61,7 +61,7 @@ func TestHistoryDownsamplesAndMarksGaps(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	got, err := s.History(context.Background(), "d1", start, start+2*3600, 500)
+	got, err := s.History(context.Background(), "d1", start, start+2*3600, 500, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -93,6 +93,31 @@ func TestHistoryDownsamplesAndMarksGaps(t *testing.T) {
 	}
 }
 
+func TestHistoryFixedResolutionIncludesTemperature(t *testing.T) {
+	s := openTest(t)
+	ctx := context.Background()
+	const start = 1_800_000_000 / 900 * 900
+	readings := []ingest.Reading{
+		reading(t, "d1", start, 10, "[3200]"),
+		reading(t, "d1", start+300, 20, "[3201]"),
+		reading(t, "d1", start+900, 30, "[3202]"),
+		reading(t, "d1", start+1800, 40, "[3203]"),
+	}
+	if err := s.Insert(ctx, readings); err != nil {
+		t.Fatal(err)
+	}
+	got, err := s.History(ctx, "d1", start, start+3600, 500, 900)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got.TS) != 3 || got.TS[0] != start || got.TS[1] != start+900 || got.TS[2] != start+1800 {
+		t.Fatalf("timestamps = %v, want 15-minute buckets", got.TS)
+	}
+	if *got.BatSoC[0] != 15 || got.BatTemp[0] == nil || *got.BatTemp[0] != 25 {
+		t.Errorf("first bucket SoC/temperature = %v/%v, want 15/25", got.BatSoC[0], got.BatTemp[0])
+	}
+}
+
 func TestHistorySourceByRange(t *testing.T) {
 	s := openTest(t)
 	ctx := context.Background()
@@ -108,7 +133,7 @@ func TestHistorySourceByRange(t *testing.T) {
 		want  float64
 	}{{24, 10}, {7 * 24, 42}, {90 * 24, 42}, {365 * 24, 77}}
 	for _, c := range cases {
-		got, err := s.History(ctx, "d1", now-c.hours*3600, now, 500)
+		got, err := s.History(ctx, "d1", now-c.hours*3600, now, 500, 0)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -126,7 +151,7 @@ func TestHistoryReturnsSmallResultsAsIs(t *testing.T) {
 	for i := int64(1); i <= 240; i++ {
 		s.db.Exec(`INSERT INTO readings_1h (device_id, ts, bat_soc) VALUES ('d1', ?, ?)`, now-i*3600, i)
 	}
-	got, _ := s.History(ctx, "d1", now-365*86400, now, 500)
+	got, _ := s.History(ctx, "d1", now-365*86400, now, 500, 0)
 	if len(got.TS) != 240 || got.TS[0] != now-240*3600 || *got.BatSoC[0] != 240 {
 		t.Fatalf("got %d points (first ts %d), want the 240 rows unchanged", len(got.TS), got.TS[0])
 	}
@@ -140,7 +165,7 @@ func TestHistoryReturnsSmallResultsAsIs(t *testing.T) {
 	for i := int64(241); i <= 2*8760; i++ {
 		s.db.Exec(`INSERT INTO readings_1h (device_id, ts, bat_soc) VALUES ('d1', ?, 1)`, now-i*3600)
 	}
-	got, _ = s.History(ctx, "d1", now-5*365*86400, now, 500)
+	got, _ = s.History(ctx, "d1", now-5*365*86400, now, 500, 0)
 	if n := len(got.TS); n < 400 || n > 500 {
 		t.Errorf("downsampled to %d points, want 400..500", n)
 	}
@@ -153,8 +178,8 @@ func TestLatestAndDevices(t *testing.T) {
 		t.Fatalf("empty db: err=%v, want ErrNotFound", err)
 	}
 	s.Insert(ctx, []ingest.Reading{
-		reading(t, "d1", 100, 10, "[3200,3201]"),
-		reading(t, "d1", 200, 20, "[3300,3301]"),
+		reading(t, "d1", 100, 10, "[4500,4501]"),
+		reading(t, "d1", 200, 20, "[3200,3201]"),
 		reading(t, "d2", 150, 30, "[1]"),
 	})
 

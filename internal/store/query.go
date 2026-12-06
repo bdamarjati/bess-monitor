@@ -99,6 +99,7 @@ type Series struct {
 	BatSoC     []*float64 `json:"bat_soc"`
 	BatCurrent []*float64 `json:"bat_current"`
 	BatVoltage []*float64 `json:"bat_voltage"`
+	BatTemp    []*float64 `json:"bat_temp"`
 	SolarPower []*float64 `json:"solar_power"`
 	GridPower  []*float64 `json:"grid_power"`
 	LoadPower  []*float64 `json:"load_power"`
@@ -121,9 +122,12 @@ var sources = []struct {
 // History returns data for [from, to) as at most maxPoints points. If the source
 // table has no more than maxPoints rows in the range they are returned as-is;
 // otherwise they are averaged into equal time buckets.
-func (s *Store) History(ctx context.Context, deviceID string, from, to int64, maxPoints int) (*Series, error) {
+func (s *Store) History(ctx context.Context, deviceID string, from, to int64, maxPoints int, resolution int64) (*Series, error) {
 	if to <= from || maxPoints < 2 {
 		return nil, fmt.Errorf("invalid range")
+	}
+	if resolution != 0 && resolution != 900 && resolution != 3600 {
+		return nil, fmt.Errorf("unsupported history resolution")
 	}
 	src := sources[len(sources)-1]
 	for _, c := range sources {
@@ -145,14 +149,16 @@ func (s *Store) History(ctx context.Context, deviceID string, from, to int64, ma
 		return newSeries(), nil
 	}
 	bucket := int64(1) // one row per point (rows in a rollup table have unique ts)
-	if n > maxPoints {
+	if resolution > 0 {
+		bucket = resolution
+	} else if n > maxPoints {
 		bucket = bucketSize(last.Int64-first.Int64+1, maxPoints)
 	}
 
 	// Bucket starts are aligned to multiples of bucket, so the data span fits in maxPoints buckets.
 	q := fmt.Sprintf(`
 		SELECT (ts / ?1) * ?1 AS b,
-			avg(bat_soc), avg(bat_current), avg(bat_voltage),
+			avg(bat_soc), avg(bat_current), avg(bat_voltage), avg(bat_temp),
 			avg(solar_power), avg(grid_power), avg(load_power),
 			min(cell_min_mv), max(cell_max_mv)
 		FROM %s WHERE device_id = ?2 AND ts >= ?3 AND ts < ?4
@@ -167,15 +173,51 @@ func (s *Store) History(ctx context.Context, deviceID string, from, to int64, ma
 	var prev int64 = -1
 	for rows.Next() {
 		var b int64
-		var v [8]sql.NullFloat64
-		if err := rows.Scan(&b, &v[0], &v[1], &v[2], &v[3], &v[4], &v[5], &v[6], &v[7]); err != nil {
+		var v [9]sql.NullFloat64
+		if err := rows.Scan(&b, &v[0], &v[1], &v[2], &v[3], &v[4], &v[5], &v[6], &v[7], &v[8]); err != nil {
 			return nil, fmt.Errorf("scan history: %w", err)
 		}
 		if prev >= 0 && b-prev > max(bucket, src.gap) {
-			out.add(prev+bucket, [8]sql.NullFloat64{}) // one null breaks the line
+			out.add(prev+bucket, [9]sql.NullFloat64{}) // one null breaks the line
 		}
 		out.add(b, v)
 		prev = b
+	}
+	return out, rows.Err()
+}
+
+// Event is a change in reported device status or battery error code.
+type Event struct {
+	TS        int64    `json:"ts"`
+	DeviceID  string   `json:"device_id"`
+	Status    *float64 `json:"status"`
+	ErrorCode *int     `json:"error_code"`
+}
+
+// Events returns the most recent recorded device state changes.
+func (s *Store) Events(ctx context.Context, deviceID string, limit int) ([]Event, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT ts, device_id, status, error_code FROM device_events WHERE device_id=? ORDER BY ts DESC, id DESC LIMIT ?`, deviceID, limit)
+	if err != nil {
+		return nil, fmt.Errorf("query events: %w", err)
+	}
+	defer rows.Close()
+	out := []Event{}
+	for rows.Next() {
+		var e Event
+		var status sql.NullFloat64
+		var code sql.NullInt64
+		if err := rows.Scan(&e.TS, &e.DeviceID, &status, &code); err != nil {
+			return nil, fmt.Errorf("scan event: %w", err)
+		}
+		if status.Valid {
+			v := status.Float64
+			e.Status = &v
+		}
+		if code.Valid {
+			v := int(code.Int64)
+			e.ErrorCode = &v
+		}
+		out = append(out, e)
 	}
 	return out, rows.Err()
 }
@@ -187,21 +229,22 @@ func bucketSize(span int64, maxPoints int) int64 {
 }
 
 func newSeries() *Series {
-	return &Series{TS: []int64{}, BatSoC: []*float64{}, BatCurrent: []*float64{}, BatVoltage: []*float64{},
+	return &Series{TS: []int64{}, BatSoC: []*float64{}, BatCurrent: []*float64{}, BatVoltage: []*float64{}, BatTemp: []*float64{},
 		SolarPower: []*float64{}, GridPower: []*float64{}, LoadPower: []*float64{},
 		CellMinMV: []*float64{}, CellMaxMV: []*float64{}}
 }
 
-func (s *Series) add(ts int64, v [8]sql.NullFloat64) {
+func (s *Series) add(ts int64, v [9]sql.NullFloat64) {
 	s.TS = append(s.TS, ts)
 	s.BatSoC = append(s.BatSoC, round(v[0], 1))
 	s.BatCurrent = append(s.BatCurrent, round(v[1], 2))
 	s.BatVoltage = append(s.BatVoltage, round(v[2], 2))
-	s.SolarPower = append(s.SolarPower, round(v[3], 1))
-	s.GridPower = append(s.GridPower, round(v[4], 1))
-	s.LoadPower = append(s.LoadPower, round(v[5], 1))
-	s.CellMinMV = append(s.CellMinMV, round(v[6], 0))
-	s.CellMaxMV = append(s.CellMaxMV, round(v[7], 0))
+	s.BatTemp = append(s.BatTemp, round(v[3], 1))
+	s.SolarPower = append(s.SolarPower, round(v[4], 1))
+	s.GridPower = append(s.GridPower, round(v[5], 1))
+	s.LoadPower = append(s.LoadPower, round(v[6], 1))
+	s.CellMinMV = append(s.CellMinMV, round(v[7], 0))
+	s.CellMaxMV = append(s.CellMaxMV, round(v[8], 0))
 }
 
 func round(v sql.NullFloat64, places int) *float64 {

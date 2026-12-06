@@ -76,3 +76,27 @@ func TestPragmas(t *testing.T) {
 		t.Errorf("journal_mode=%q synchronous=%d", mode, sync)
 	}
 }
+
+func TestInsertPreservesDecimalStatus(t *testing.T) {
+	s, err := Open(filepath.Join(t.TempDir(), "test.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+
+	msg := `{"device_id":"d1","status":42.5,"battery":{},"solar":{},"grid":{},"load":{}}`
+	r, err := ingest.Decode([]byte(msg), time.Unix(1000, 0))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Insert(context.Background(), []ingest.Reading{r}); err != nil {
+		t.Fatal(err)
+	}
+	got, err := s.Latest(context.Background(), "d1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Status != 42.5 {
+		t.Fatalf("status = %v, want 42.5", got.Status)
+	}
+}

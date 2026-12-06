@@ -26,7 +26,8 @@ const (
 type Store interface {
 	Devices(ctx context.Context) ([]store.Device, error)
 	Latest(ctx context.Context, deviceID string) (ingest.Reading, error)
-	History(ctx context.Context, deviceID string, from, to int64, maxPoints int) (*store.Series, error)
+	History(ctx context.Context, deviceID string, from, to int64, maxPoints int, resolution int64) (*store.Series, error)
+	Events(ctx context.Context, deviceID string, limit int) ([]store.Event, error)
 }
 
 type server struct {
@@ -47,6 +48,7 @@ func New(st Store, static fs.FS, loginPage func(http.Handler) http.Handler) http
 	mux.HandleFunc("GET /api/devices", s.devices)
 	mux.HandleFunc("GET /api/latest", s.latest)
 	mux.HandleFunc("GET /api/history", s.history)
+	mux.HandleFunc("GET /api/events", s.events)
 	mux.Handle("GET /", staticFiles(static))
 
 	page := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -58,6 +60,21 @@ func New(st Store, static fs.FS, loginPage func(http.Handler) http.Handler) http
 	}
 	mux.Handle("GET /login", page)
 	return mux
+}
+
+func (s *server) events(w http.ResponseWriter, r *http.Request) {
+	ctx, cancel := context.WithTimeout(r.Context(), reqTimeout)
+	defer cancel()
+	id, ok := s.deviceID(ctx, w, r)
+	if !ok {
+		return
+	}
+	events, err := s.st.Events(ctx, id, 20)
+	if err != nil {
+		serverError(w, err)
+		return
+	}
+	writeJSON(w, events)
 }
 
 // staticFiles serves the dashboard. index.html must always be revalidated;
@@ -115,6 +132,21 @@ func (s *server) history(w http.ResponseWriter, r *http.Request) {
 		}
 		hours = h
 	}
+	resolution := int64(0)
+	switch r.URL.Query().Get("resolution") {
+	case "", "auto":
+	case "15m":
+		if hours > 2160 {
+			httpError(w, http.StatusBadRequest, "15m resolution is available for periods up to 90 days")
+			return
+		}
+		resolution = 900
+	case "1h":
+		resolution = 3600
+	default:
+		httpError(w, http.StatusBadRequest, "resolution must be auto, 15m, or 1h")
+		return
+	}
 	id, ok := s.deviceID(ctx, w, r)
 	if !ok {
 		return
@@ -122,7 +154,7 @@ func (s *server) history(w http.ResponseWriter, r *http.Request) {
 
 	to := s.now().Unix() + 1 // include readings stamped this second
 	from := to - int64(hours)*3600
-	series, err := s.st.History(ctx, id, from, to, maxPoints)
+	series, err := s.st.History(ctx, id, from, to, maxPoints, resolution)
 	if err != nil {
 		serverError(w, err)
 		return

@@ -28,7 +28,7 @@ Browser -> Caddy (HTTPS) -> bess-monitor (127.0.0.1:8080)
 cp .env.example .env              # then set DASH_PASS
 mosquitto -p 1883                 # terminal 1: local broker
 go run ./cmd/bess-monitor         # terminal 2: the app
-go run ./cmd/fakepub -devices MOS-AIO-30001,MOS-AIO-30002   # terminal 3: fake devices
+go run ./cmd/fakepub -devices MOS-AIO-30001,MOS-AIO-30002 -demo -interval 1s -speed 600 # terminal 3: demo data
 open http://localhost:8080        # sign in with DASH_USER / DASH_PASS
 ```
 
@@ -71,9 +71,9 @@ Topic: `bess/{device_id}/telemetry`. JSON payload, sent every 5–10 s:
 }
 ```
 
-- `status`: `0` = OK, `255` = Fault.
+- `status`: any finite JSON number; `0` = OK, `255` = Fault.
 - Battery `current`: positive = charging, negative = discharging.
-- Units: V, A, W, Hz, °C. Cell voltages are in mV.
+- Units: V, A, W, Hz, °C. Cell voltages are in mV; only values >2500 and <4500 are kept.
 - The payload has no timestamp: the server stamps each message when it arrives.
 - Each message is validated. Malformed messages are logged and dropped.
 
@@ -88,7 +88,8 @@ Without one, `/api/*` returns 401 and pages redirect to `/login`.
 |---|---|
 | `GET /api/devices` | Known devices with last-seen time: `[{"device_id":"…","last_ts":…}]` |
 | `GET /api/latest?device_id=` | Newest reading, same shape as the payload plus `ts`. |
-| `GET /api/history?device_id=&hours=24` | Columns for charts (`ts`, `bat_soc`, `bat_current`, `bat_voltage`, `solar_power`, `grid_power`, `load_power`, `cell_min_mv`, `cell_max_mv`), at most 500 points. `hours` is 1–43800. |
+| `GET /api/history?device_id=&hours=24&resolution=15m` | Columns for charts (`ts`, `bat_soc`, `bat_current`, `bat_voltage`, `bat_temp`, `solar_power`, `grid_power`, `load_power`, `cell_min_mv`, `cell_max_mv`), at most 500 points. `bat_temp` is the average of the battery temperature sensors. `resolution` is `auto`, `15m` (up to 90 days), or `1h`; `hours` is 1–43800. |
+| `GET /api/events?device_id=` | Up to 20 most recent device status or battery error-code changes, each with `ts`, `status`, and `error_code`. Events are recorded from deployment onward. |
 | `GET /healthz` | `ok` |
 
 If `device_id` is left out and only one device exists, that device is used.
@@ -117,6 +118,9 @@ Cleanup runs daily. It only deletes rows that are already in the next tier, so n
 | `-speed` | `60` | Simulated seconds per real second (60 = one day in 24 minutes). |
 | `-fault` | `0` | Chance (0–1) per message of starting a fault. |
 | `-bad` | `0` | Chance (0–1) per message of sending a malformed payload. |
+| `-demo` | `false` | Uses fixed device baselines and schedules a battery error followed by a device fault, so dashboard events are visible. |
+
+For a quick UI demo, `-interval 1s -speed 600` simulates ten minutes per publish. The solar/load trend fills over about 2.4 minutes; the battery warning and device fault appear during that run.
 
 It uses the same `MQTT_*` settings as the app.
 

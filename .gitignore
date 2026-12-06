@@ -5,3 +5,4 @@ docs/
 *.db
 *.db-wal
 *.db-shm
+/graphify-out

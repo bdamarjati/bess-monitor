@@ -8,702 +8,277 @@
 <link rel="stylesheet" href="uplot.min.css?v=1.6.32">
 <style>
 :root {
-  /* surfaces */
-  --page: #091D33; --header: #0B2440; --header-line: #1B3F66; --card: #0F2B48; --tile: #163A5F; --well: #0A2038;
-  --line: #3F7AB0; --grid: #24507C; --hover: #12355A;
-  /* ink */
-  --text: #F1FAF6; --text2: #A8C3DA; --nav: #CFE3F3; --key: #CCF1CD;
-  /* palette roles */
-  --deep: #0C4E8C; --accent: #0C81E4; --load: #11C4D4; --solar: #4FE7AF; --off: #6C8CA8;
-  /* status only */
-  --ok: #4FE7AF; --ok-bg: #0E3B3F; --fault: #FF7A7A; --fault-bg: #4A1D2B; --stale: #FFC857; --stale-bg: #3B3216;
-  --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color-scheme:dark;
+  --bg-app:#080F1F; --bg-sidebar:#0B1323; --bg-card:#0D1728; --bg-card-header:#111E31; --bg-elevated:#142136; --bg-hover:#1B2A40;
+  --border:#2A3B52; --border-strong:#425671;
+  --text-primary:#F1F5F9; --text-secondary:#C3CEE0; --text-muted:#94A3B8;
+  --primary:#0866D9; --primary-active:#08449F; --primary-hover:#0959C4; --focus:#60A5FA;
+  --success:#22C55E; --warning:#FFBF00; --danger:#EF4444; --info:#249AFF; --neutral:#94A3B8;
+  --warning-bg:#2A200D; --success-bg:#0C2B25; --danger-bg:#321923;
+  --equipment-solar:#FFC107; --equipment-grid:#249AFF; --equipment-load:#22D3EE; --equipment-battery:#22E675; --equipment-inverter:#249AFF;
+  --chart-solar:#1697F6; --chart-grid:#FFBF00; --chart-load:#17E36A; --chart-voltage:#22D3EE; --chart-temperature:#A970F5; --chart-gridline:#334155;
+  --sidebar-width:226px; --page-padding:26px; --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px; --space-5:20px; --space-6:24px; --space-8:32px;
+  --radius-control:8px; --radius-card:10px; --radius-node:12px; --font-sans:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
 }
-* { box-sizing: border-box; }
-body { margin: 0; min-height: 100vh; background: var(--page); color: var(--text);
-  font: 16px/1.4 var(--font); font-variant-numeric: tabular-nums; }
-a { color: inherit; text-decoration: none; }
-:focus-visible { outline: 2px solid var(--key); outline-offset: 2px; }
-[hidden] { display: none !important; }
-svg.i { fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
-.dot { width: 12px; height: 12px; border-radius: 50%; background: var(--ok); flex: none; }
-.unit { font-size: 12px; font-weight: 600; color: var(--text2); }
-.muted { font-size: 12px; color: var(--text2); }
-
-/* header */
-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 16px; padding: 16px 24px;
-  background: var(--header); border-bottom: 1px solid var(--header-line); }
-.brand { flex: 1 1 160px; display: flex; align-items: center; gap: 12px; font-size: 18px; font-weight: 800; }
-.logo { width: 40px; height: 40px; border-radius: 12px; background: var(--accent); display: flex; align-items: center; justify-content: center; }
-nav { display: flex; flex-wrap: wrap; gap: 4px; }
-.pill { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 999px;
-  border: 1px solid transparent; background: transparent; color: var(--nav); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
-.pill:hover { background: var(--hover); }
-.pill[aria-current="page"], .pill[aria-pressed="true"] { border-color: var(--accent); background: var(--deep); color: #fff; font-weight: 800; }
-.pill.outline { border-color: var(--line); }
-.logout { flex: 1 1 160px; display: flex; justify-content: flex-end; margin: 0; }
-.logout .pill { color: var(--text); font-weight: 700; border-color: var(--line); }
-
-main { max-width: 1280px; margin: 0 auto; padding: 24px; display: flex; flex-direction: column; gap: 16px; }
-.row { display: flex; flex-wrap: wrap; gap: 16px; align-items: stretch; }
-.card { background: var(--card); border-radius: 20px; padding: 20px; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-.card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
-h1 { margin: 0; font-size: 22px; font-weight: 800; }
-h2 { margin: 0; font-size: 18px; font-weight: 800; }
-
-/* device + freshness */
-.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 20px; background: var(--card); border-radius: 16px; padding: 12px 20px; }
-.bar label { font-size: 12px; color: var(--text2); }
-select { min-height: 44px; background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 12px;
-  padding: 0 12px; font: inherit; font-size: 14px; font-weight: 600; }
-.fresh { display: flex; align-items: center; gap: 10px; }
-.fresh b { display: block; font-size: 14px; font-weight: 800; }
-.fresh.stale b { color: var(--stale); }
-.fresh.stale .dot { background: var(--stale); }
-.fresh.offline b { color: var(--fault); }
-.fresh.offline .dot { background: var(--fault); }
-
-/* status + stale banners */
-.status { flex: 1 1 320px; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
-  border-radius: 16px; padding: 16px 20px; background: var(--ok-bg); border: 1px solid var(--ok); }
-.status b { font-size: 20px; font-weight: 800; }
-.status span { font-size: 14px; color: var(--text2); }
-.status.fault { background: var(--fault-bg); border-color: var(--fault); }
-.status.fault span { color: var(--text); }
-.banner { display: flex; align-items: center; gap: 12px; background: var(--stale-bg); border: 1px solid var(--stale);
-  border-radius: 12px; padding: 12px 16px; font-size: 14px; }
-
-/* battery state chip */
-.chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: var(--text);
-  border-radius: 999px; padding: 2px 10px; border: 1px solid var(--ok); background: var(--ok-bg); }
-.chip::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--c, var(--ok)); }
-.chip { --c: var(--ok); border-color: var(--c); }
-.chip.discharging { --c: var(--accent); background: var(--deep); }
-.chip.idle { --c: var(--off); background: var(--tile); }
-.chip.lg { font-size: 14px; padding: 4px 12px; gap: 8px; }
-
-/* energy flow */
-.ef-card { container-type: inline-size; }
-.ef-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-template-rows: auto 72px auto 72px auto; width: 100%; }
-.ef-node { background: var(--tile); border-radius: 16px; padding: 14px 16px; display: flex; flex-direction: column; align-items: center;
-  justify-content: center; text-align: center; gap: 4px; min-width: 0; }
-.ef-name { font-size: 14px; font-weight: 700; }
-.ef-val { font-size: 22px; font-weight: 800; color: var(--key); }
-.ef-node.inv { background: var(--deep); border: 2px solid var(--accent); color: #fff; }
-.ef-node.inv.fault { background: var(--fault-bg); border-color: var(--fault); }
-.inv-state { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 800; }
-.inv-state::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--ok); }
-.inv.fault .inv-state::before { background: var(--fault); }
-.ef-conn { position: relative; display: flex; align-items: center; justify-content: center; min-width: 0; min-height: 0; --c: var(--off); }
-.ef-pv { --c: var(--solar); } .ef-gr { --c: var(--accent); } .ef-ld { --c: var(--load); } .ef-bt { --c: var(--key); }
-.ef-conn.off { --c: var(--off); }
-.ef-h { width: 100%; height: 3px; background-image: linear-gradient(90deg, var(--c) 50%, transparent 50%); background-size: 14px 3px; animation: efx .8s linear infinite; }
-.ef-v { height: 100%; width: 3px; background-image: linear-gradient(180deg, var(--c) 50%, transparent 50%); background-size: 3px 14px; animation: efy .8s linear infinite; }
-.ef-conn.rev .ef-h, .ef-conn.rev .ef-v { animation-direction: reverse; }
-.ef-conn.off .ef-h, .ef-conn.off .ef-v { animation: none; }
-.ef-arrow { position: absolute; fill: var(--c); }
-.ef-conn.none .ef-arrow { display: none; }
-.ef-conn .ef-v + .ef-arrow { bottom: 0; left: 50%; transform: translateX(-50%); }
-.ef-conn.rev .ef-v + .ef-arrow { bottom: auto; top: 0; transform: translateX(-50%) rotate(180deg); }
-.ef-conn .ef-h + .ef-arrow { right: 0; top: 50%; transform: translateY(-50%); }
-.ef-conn.rev .ef-h + .ef-arrow { right: auto; left: 0; transform: translateY(-50%) rotate(180deg); }
-@keyframes efx { to { background-position: 14px 0; } }
-@keyframes efy { to { background-position: 0 14px; } }
-@media (prefers-reduced-motion: reduce) { .ef-h, .ef-v { animation: none; } }
-@container (max-width: 520px) {
-  .ef-grid { grid-template-columns: minmax(0, 1fr) 28px minmax(0, 1fr) 28px minmax(0, 1fr); grid-template-rows: auto 40px auto 40px auto; }
-  .ef-node { padding: 10px 6px; } .ef-name { font-size: 12px; } .ef-val { font-size: 16px; }
-}
-
-/* battery + cell cards (dashboard) */
-.gauge-wrap { flex: 1 1 260px; min-width: 0; display: flex; align-items: center; justify-content: center; background: var(--tile); border-radius: 16px; padding: 20px; }
-.gauge { position: relative; width: 100%; max-width: 260px; aspect-ratio: 1 / 1; }
-.gauge svg { display: block; width: 100%; height: 100%; }
-.gauge-label { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-.gauge-label b { font-size: 56px; font-weight: 800; line-height: 1; color: var(--key); }
-.tiles { flex: 1 1 260px; min-width: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 12px; }
-.tile { background: var(--tile); border-radius: 12px; padding: 12px 16px; display: flex; flex-direction: column; justify-content: center; min-width: 0; }
-.tile .v { font-size: 30px; font-weight: 800; color: var(--key); }
-.tile .v .unit { font-size: 14px; }
-.tile .v2 { font-size: 14px; font-weight: 700; color: var(--key); }
-.cell-stats { display: flex; flex-wrap: wrap; gap: 12px; }
-.cell-stats .tile { flex: 1 1 80px; padding: 10px 12px; }
-.cell-stats .v { font-size: 20px; white-space: nowrap; }
-.cell-stats .v .unit { font-size: 12px; }
-.cells { display: flex; align-items: flex-end; gap: 10px; height: 220px; background: var(--well); border-radius: 12px; padding: 12px 12px 8px; }
-.cells.dense { gap: 4px; }
-.cells.dense .cv { visibility: hidden; }
-.cell { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; height: 100%; font-size: 12px; color: var(--text2); }
-.cell .b { width: 100%; background: var(--accent); border-radius: 6px 6px 2px 2px; }
-.cell.max { color: var(--solar); font-weight: 800; } .cell.max .b { background: var(--solar); }
-.cell.min { color: var(--stale); font-weight: 800; } .cell.min .b { background: var(--stale); }
-.cell.max .cv, .cell.min .cv { visibility: visible; }
-
-/* history view */
-.chart-card { gap: 12px; }
-.chart-card h2 { font-size: 16px; }
-.legend { display: flex; flex-wrap: wrap; gap: 16px; font-size: 12px; }
-.legend span { display: inline-flex; align-items: center; gap: 8px; }
-.sw { width: 16px; height: 0; border-top: 3px solid var(--c); border-radius: 2px; }
-.sw.dash { border-top-style: dashed; }
-.chart { width: 100%; min-height: 180px; }
-.uplot { font-family: var(--font); }
-.tip { position: absolute; z-index: 10; pointer-events: none; display: none; min-width: 150px; white-space: nowrap;
-  background: var(--page); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 12px; }
-.tip .t { color: var(--text2); margin-bottom: 4px; }
-.tip .r { display: flex; justify-content: space-between; gap: 12px; }
-.tip .r span { display: inline-flex; align-items: center; gap: 6px; }
-.tip .r i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
-footer.note { font-size: 12px; color: var(--text2); padding: 8px 0 16px; }
-
-@media (max-width: 520px) { main { padding: 16px; } header { padding: 12px 16px; } }
+* { box-sizing:border-box; }
+[hidden] { display:none !important; }
+body { margin:0; min-height:100vh; background:var(--bg-app); color:var(--text-primary); font:14px/1.45 var(--font-sans); font-variant-numeric:tabular-nums; }
+a { color:inherit; text-decoration:none; }
+button,select { font:inherit; color:inherit; }
+:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
+.app-shell { min-height:100vh; }
+.sidebar { position:fixed; z-index:20; inset:0 auto 0 0; width:var(--sidebar-width); display:flex; flex-direction:column; padding:20px 10px 16px; background:var(--bg-sidebar); border-right:1px solid var(--border); }
+.brand { display:flex; align-items:center; gap:10px; padding:2px 10px 20px; border-bottom:1px solid var(--border); font-size:17px; font-weight:700; }
+.brand-mark { color:var(--info); }
+.nav { display:flex; flex-direction:column; gap:6px; padding-top:14px; }
+.nav-link,.nav-disabled { display:flex; align-items:center; gap:12px; min-height:44px; padding:0 12px; border-radius:var(--radius-control); color:var(--text-secondary); font-weight:500; }
+.nav-link:hover { background:var(--bg-hover); }
+.nav-link[aria-current="page"] { background:var(--primary-active); color:white; }
+.nav-link[aria-current="page"] svg { color:#fff; }
+.nav-link svg,.nav-disabled svg { width:20px; height:20px; flex:none; }
+.nav-disabled { opacity:.62; cursor:default; }
+.sidebar-footer { margin-top:auto; border-top:1px solid var(--border); padding:14px 10px 0; display:grid; gap:8px; }
+.device-label { color:var(--text-muted); font-size:12px; }
+.device-name { font-size:14px; font-weight:600; overflow-wrap:anywhere; }
+.device-select { display:none; width:100%; }.sidebar .device-select:not([hidden]) { display:block; }.mobile-device-select { display:none !important; }
+.sidebar-status { display:flex; align-items:center; gap:8px; color:var(--text-secondary); font-size:12px; }
+.status-dot { width:8px; height:8px; flex:none; border-radius:50%; background:var(--neutral); }
+.status-dot.fresh { background:var(--success); }.status-dot.stale { background:var(--warning); }.status-dot.fault { background:var(--danger); }
+.app-version { color:var(--text-muted); font-size:12px; }
+.logout-form { margin-top:4px; }.logout-form .button { width:100%; text-align:left; }.mobile-logout { display:none; }
+main { min-height:100vh; margin-left:var(--sidebar-width); padding:22px var(--page-padding) 32px; }
+.page { max-width:1500px; margin:0 auto; display:flex; flex-direction:column; gap:var(--space-4); }
+.page-header { display:flex; align-items:flex-start; justify-content:space-between; gap:20px; min-height:64px; }
+h1 { margin:0; font-size:30px; line-height:36px; font-weight:700; letter-spacing:-.02em; }
+h2 { margin:0; font-size:20px; line-height:26px; font-weight:600; }
+.subtitle { margin-top:3px; color:var(--text-secondary); font-size:14px; line-height:20px; }
+.telemetry-banner { min-width:330px; display:flex; align-items:center; gap:12px; border:1px solid var(--border-strong); border-radius:var(--radius-card); background:var(--bg-card); padding:10px 14px; }
+.telemetry-banner.warning { background:var(--warning-bg); border-color:#8A6714; }.telemetry-banner.critical { background:var(--danger-bg); border-color:#7F2939; }.telemetry-banner.offline { border-color:var(--border-strong); }
+.banner-icon { width:22px; height:22px; flex:none; color:var(--warning); }.telemetry-banner.critical .banner-icon { color:var(--danger); }
+.banner-copy { min-width:0; flex:1; }.banner-title { font-weight:700; }.banner-detail { color:var(--text-secondary); font-size:12px; }.health-pill { white-space:nowrap; border:1px solid var(--border-strong); border-radius:99px; padding:5px 9px; font-size:12px; color:var(--text-secondary); }
+.card { min-width:0; border:1px solid var(--border); border-radius:var(--radius-card); background:var(--bg-card); overflow:hidden; }
+.card-header { min-height:48px; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 16px; background:var(--bg-card-header); border-bottom:1px solid var(--border); }
+.card-body { padding:16px; }.card-header h2 { font-size:18px; line-height:24px; }
+.metrics { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; }
+.metric-card { min-height:102px; display:flex; align-items:center; gap:14px; padding:16px; border:1px solid var(--border); border-radius:var(--radius-card); background:var(--bg-card); }
+.metric-icon { width:30px; height:30px; flex:none; }.solar-icon { color:var(--equipment-solar); }.grid-icon { color:var(--equipment-grid); }.load-icon { color:var(--equipment-load); }.battery-icon { color:var(--equipment-battery); }
+.metric-label { color:var(--text-secondary); font-size:13px; }.metric-value { margin-top:2px; font-size:30px; line-height:36px; font-weight:700; white-space:nowrap; }.unit { margin-left:4px; color:var(--text-muted); font-size:14px; font-weight:500; }
+.dashboard-primary { display:grid; grid-template-columns:minmax(0,1.04fr) minmax(0,.96fr); gap:16px; align-items:stretch; }
+.energy-card { min-height:430px; }.energy-card .card-body { min-height:380px; display:flex; flex-direction:column; justify-content:center; padding:16px 20px; }
+.flow-legend { display:flex; align-items:center; gap:16px; color:var(--text-muted); font-size:12px; }.legend-item { display:inline-flex; align-items:center; gap:6px; }.legend-line { width:18px; border-top:2px solid var(--equipment-battery); }.legend-line.none { border-top-style:dashed; border-color:var(--neutral); }
+.flow-grid { flex:1; display:grid; grid-template-columns:minmax(0,1fr) 36px minmax(120px,1.12fr) 36px minmax(0,1fr); grid-template-rows:minmax(78px,1fr) 38px minmax(78px,1fr) 38px minmax(78px,1fr); align-items:stretch; }
+.flow-node { min-width:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; text-align:center; border:1px solid var(--border-strong); border-radius:var(--radius-node); background:var(--bg-elevated); padding:10px 8px; }
+.flow-node .equip-icon { width:28px; height:28px; }.flow-name { color:var(--text-secondary); font-weight:600; }.flow-value { font-size:21px; font-weight:700; }.flow-meta { min-height:16px; color:var(--text-muted); font-size:11px; }.inverter-node { border:2px solid var(--equipment-inverter); background:#102341; }.inverter-state { font-size:12px; font-weight:600; }.inverter-state.ok { color:var(--success); }.inverter-state.fault { color:var(--danger); }.inverter-state.unknown { color:var(--text-muted); }
+.flow-node.solar-node { grid-area:1/3; }.flow-node.grid-node { grid-area:3/1; }.flow-node.inverter-node { grid-area:3/3; }.flow-node.load-node { grid-area:3/5; }.flow-node.battery-node { grid-area:5/3; }
+.flow-conn { position:relative; display:flex; align-items:center; justify-content:center; color:var(--equipment-inverter); }.flow-conn.horizontal { grid-row:3; }.flow-conn.grid-conn { grid-column:2; }.flow-conn.load-conn { grid-column:4; }.flow-conn.vertical { grid-column:3; }.flow-conn.pv-conn { grid-row:2; align-self:stretch; }.flow-conn.bat-conn { grid-row:4; align-self:stretch; }
+.flow-conn::before { content:""; display:block; width:100%; border-top:2px solid currentColor; }.flow-conn.vertical::before { width:0; height:100%; border-top:0; border-left:2px solid currentColor; }.flow-conn.off::before { border-color:var(--neutral); border-style:dashed; }.flow-conn.stale::before { border-color:var(--border-strong); border-style:dashed; }
+.flow-conn::after { content:""; position:absolute; right:0; width:0; height:0; border-top:5px solid transparent; border-bottom:5px solid transparent; border-left:7px solid currentColor; }.flow-conn.vertical::after { right:auto; bottom:0; border-left:5px solid transparent; border-right:5px solid transparent; border-top:7px solid currentColor; border-bottom:0; }.flow-conn.rev::after { right:auto; left:0; transform:rotate(180deg); }.flow-conn.vertical.rev::after { left:auto; top:0; bottom:auto; transform:rotate(180deg); }.flow-conn.off::after,.flow-conn.stale::after { display:none; }
+.flow-conn.active::before { animation:flow 1s linear infinite; background:linear-gradient(90deg,currentColor 50%,transparent 50%); background-size:12px 2px; border:0; height:2px; }.flow-conn.vertical.active::before { background:linear-gradient(180deg,currentColor 50%,transparent 50%); background-size:2px 12px; width:2px; height:100%; }.flow-conn.rev.active::before { animation-direction:reverse; }
+@keyframes flow { to { background-position:12px 0; } } @media (prefers-reduced-motion:reduce) { .flow-conn.active::before { animation:none; } }
+.battery-stack { display:grid; grid-template-rows:minmax(205px,.92fr) minmax(205px,1.08fr); gap:16px; }.battery-overview { min-height:205px; }.mode-badge { border:1px solid var(--border-strong); border-radius:99px; padding:4px 9px; color:var(--text-secondary); font-size:12px; }.mode-badge.charging { color:var(--success); border-color:var(--success); }.mode-badge.discharging { color:var(--info); border-color:var(--info); }.mode-badge.stale { color:var(--warning); border-color:#8A6714; }
+.battery-overview-body { display:grid; grid-template-columns:minmax(130px,.78fr) minmax(0,1.22fr); gap:16px; align-items:center; padding:14px 16px; }.gauge { width:150px; aspect-ratio:1; max-width:100%; position:relative; margin:auto; }.gauge svg { width:100%; height:100%; display:block; }.gauge-label { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; }.gauge-value { font-size:36px; line-height:44px; font-weight:700; }.gauge-caption { color:var(--text-muted); font-size:12px; }
+.battery-metrics { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }.battery-metric { min-height:66px; padding:10px 12px; border-radius:var(--radius-control); background:var(--bg-elevated); }.battery-metric-label { color:var(--text-muted); font-size:12px; }.battery-metric-value { margin-top:4px; font-size:22px; line-height:28px; font-weight:600; white-space:nowrap; }.battery-metric-value .unit { font-size:13px; }
+.series-body { padding:12px 14px 14px; }.series-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; }.series-card { min-width:0; min-height:62px; display:flex; align-items:center; gap:9px; padding:9px 10px; border:1px solid var(--border-strong); border-radius:var(--radius-control); background:var(--bg-elevated); }.series-card svg { width:22px; height:22px; flex:none; color:var(--equipment-battery); }.series-name { color:var(--text-secondary); font-size:12px; }.series-reading { font-size:18px; line-height:24px; font-weight:600; white-space:nowrap; }.series-reading .unit { font-size:11px; margin-left:2px; }.series-card.missing svg,.series-card.missing .series-reading { color:var(--text-muted); }
+.dashboard-secondary { display:grid; grid-template-columns:minmax(0,1.1fr) minmax(300px,.9fr); gap:16px; align-items:stretch; }.trend-card,.events-card { min-height:280px; }.chart-area { position:relative; min-width:0; min-height:190px; padding:12px 12px 4px; }.chart { width:100%; height:190px; }.chart-empty { position:absolute; inset:12px; display:flex; align-items:center; justify-content:center; color:var(--text-muted); pointer-events:none; }.event-list { padding:4px 16px; }.event-row { display:grid; grid-template-columns:28px minmax(0,1fr) auto; align-items:center; gap:10px; min-height:58px; border-bottom:1px solid var(--border); }.event-row:last-child { border-bottom:0; }.event-icon { width:26px; height:26px; display:grid; place-items:center; border-radius:8px; color:var(--info); background:#10243D; }.event-icon.warning { color:var(--warning); background:var(--warning-bg); }.event-icon.critical { color:var(--danger); background:var(--danger-bg); }.event-title { font-weight:600; }.event-detail,.event-time { color:var(--text-muted); font-size:12px; }.event-time { white-space:nowrap; }.empty-state { padding:20px 4px; color:var(--text-muted); text-align:center; }
+.toolbar { display:flex; align-items:center; flex-wrap:wrap; gap:12px; padding:12px 14px; }.control-group { display:flex; align-items:center; gap:10px; }.control-group label { color:var(--text-secondary); }.select,.button { min-height:40px; padding:0 12px; border:1px solid var(--border-strong); border-radius:var(--radius-control); background:var(--bg-elevated); }.select { min-width:180px; }.button { cursor:pointer; }.button:hover:not(:disabled) { background:var(--primary-hover); border-color:var(--primary); }.button.primary { margin-left:auto; background:var(--primary); border-color:var(--primary); font-weight:600; }.button:disabled { opacity:.5; cursor:not-allowed; }
+.history-card { min-height:255px; }.history-card .card-header { background:var(--bg-card-header); }.history-chart-grid { display:grid; grid-template-columns:minmax(0,4fr) minmax(170px,1fr); align-items:center; gap:12px; padding:8px 14px 12px; }.history-card .chart-area { min-height:184px; padding:0; }.history-card .chart { height:184px; }.history-card .chart-empty { inset:0; }.series-legend { display:flex; flex-direction:column; gap:14px; padding:8px 8px 8px 14px; border-left:1px solid var(--border); }.legend-row { display:grid; grid-template-columns:12px minmax(0,1fr); gap:8px; align-items:start; }.legend-dot { width:10px; height:10px; margin-top:4px; border-radius:50%; background:var(--series-color); }.legend-label { color:var(--text-secondary); font-size:12px; }.legend-value { margin-top:2px; font-size:18px; font-weight:600; }.legend-value .unit { font-size:12px; }.latest-label { display:block; margin-top:8px; color:var(--text-muted); font-size:11px; line-height:15px; }
+.uplot { font-family:var(--font-sans); }.u-over { overflow:visible; }.tooltip { position:absolute; z-index:5; display:none; min-width:140px; padding:9px 10px; border:1px solid var(--border-strong); border-radius:var(--radius-control); background:#060C18; box-shadow:0 8px 24px #0008; font-size:12px; pointer-events:none; }.tip-time { margin-bottom:5px; color:var(--text-muted); }.tip-row { display:flex; justify-content:space-between; gap:12px; }
+.menu-toggle { display:none; }
+@media(max-width:1279px) { :root { --page-padding:20px; }.dashboard-primary { grid-template-columns:minmax(0,1fr) minmax(0,1fr); }.battery-overview-body { grid-template-columns:minmax(110px,.7fr) minmax(0,1.3fr); gap:10px; }.gauge { width:128px; }.battery-metric-value { font-size:20px; }.series-grid { grid-template-columns:repeat(4,minmax(0,1fr)); }.flow-grid { grid-template-columns:minmax(0,1fr) 26px minmax(100px,1.1fr) 26px minmax(0,1fr); } }
+@media(max-width:1023px) { .dashboard-primary { grid-template-columns:1fr; }.battery-stack { grid-template-columns:1fr 1fr; grid-template-rows:auto; }.energy-card { min-height:390px; }.battery-overview,.series-card-wrap { min-height:245px; }.dashboard-secondary { grid-template-columns:1fr 1fr; }.sidebar { width:190px; }.sidebar-footer { padding-inline:6px; } main { margin-left:190px; } }
+@media(max-width:767px) { .sidebar { inset:0 0 auto 0; width:100%; height:64px; padding:10px 14px; flex-direction:row; align-items:center; justify-content:space-between; border-right:0; border-bottom:1px solid var(--border); }.brand { padding:0; border:0; font-size:16px; }.brand-mark { width:25px; }.menu-toggle { display:inline-flex; align-items:center; justify-content:center; width:40px; height:40px; border:1px solid var(--border-strong); border-radius:var(--radius-control); background:var(--bg-elevated); }.menu-toggle svg { width:20px; height:20px; }.nav { display:none; position:absolute; top:63px; left:0; right:0; padding:10px 14px; border-bottom:1px solid var(--border); background:var(--bg-sidebar); }.sidebar.nav-open .nav { display:flex; }.sidebar-footer { display:none; } main { margin:0; padding:82px 16px 24px; }.page-header { flex-direction:column; min-height:unset; gap:12px; }.telemetry-banner { width:100%; min-width:0; }.metrics { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }.metric-card { min-height:86px; padding:12px; gap:9px; }.metric-icon { width:25px;height:25px; }.metric-value { font-size:24px; line-height:30px; }.dashboard-secondary { grid-template-columns:1fr; }.battery-stack { grid-template-columns:1fr; }.history-chart-grid { grid-template-columns:1fr; }.series-legend { flex-direction:row; flex-wrap:wrap; border-left:0; border-top:1px solid var(--border); padding:10px 2px 0; }.legend-row { min-width:140px; }.toolbar { align-items:stretch; }.control-group { flex:1 1 180px; flex-wrap:wrap; }.select { width:100%; }.button.primary { margin-left:0; }.flow-grid { grid-template-columns:minmax(0,1fr) 24px minmax(100px,1.1fr) 24px minmax(0,1fr); }.flow-node { padding-inline:5px; }.flow-value { font-size:17px; }.flow-name { font-size:12px; }.flow-meta { font-size:10px; }.energy-card .card-body { padding:12px 8px; }.card-header { padding-inline:12px; } }
+@media(max-width:420px) { h1 { font-size:26px; }.health-pill { display:none; }.flow-grid { grid-template-columns:minmax(0,1fr) 15px minmax(88px,1fr) 15px minmax(0,1fr); }.flow-node .equip-icon { width:24px;height:24px; }.series-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }.battery-overview-body { grid-template-columns:110px minmax(0,1fr); padding:12px 10px; }.gauge { width:106px; }.gauge-value { font-size:28px;line-height:34px; }.battery-metric { padding:8px; }.battery-metric-value { font-size:17px; }.event-row { grid-template-columns:26px minmax(0,1fr); }.event-time { grid-column:2; margin-top:-8px; } }
+@media(max-width:767px) { .mobile-device-select:not([hidden]) { display:block !important; width:100%; } }
+@media(max-width:767px) { .sidebar.nav-open .mobile-logout { display:block; padding-top:8px; border-top:1px solid var(--border); }.mobile-logout .button { width:100%; } }
 </style>
 </head>
 <body>
-<header>
-  <div class="brand">
-    <div class="logo"><svg class="i" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" stroke="#fff"><path d="M3 8h15a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><path d="M22 11v2"/><path d="M10 10l-2 2h4l-2 2"/></svg></div>
-    BESS Monitor
-  </div>
-  <nav aria-label="Pages">
-    <a class="pill" href="#dashboard" data-view="dashboard">Dashboard</a>
-    <a class="pill" href="#history" data-view="history">History</a>
+<div class="app-shell">
+<aside class="sidebar" id="sidebar">
+  <a class="brand" href="#dashboard" aria-label="BESS Monitor home">
+    <svg class="brand-mark" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="17" height="12" rx="2"/><path d="M22 10v4M10 8l-2 4h4l-2 4"/></svg><span>BESS Monitor</span>
+  </a>
+  <button class="menu-toggle" id="menu-toggle" type="button" aria-label="Open navigation" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+  <nav class="nav" aria-label="Main navigation">
+    <a class="nav-link" href="#dashboard" data-view="dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1z"/></svg>Dashboard</a>
+    <a class="nav-link" href="#history" data-view="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>History</a>
+    <span class="nav-disabled" aria-disabled="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>Events</span>
+    <span class="nav-disabled" aria-disabled="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19V5M4 19h17M8 15l3-4 3 2 5-7"/></svg>Reports</span>
+    <span class="nav-disabled" aria-disabled="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.8 1l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.8-1l-1.7.7-1.4-2.4 1.4-1.1a8 8 0 0 1 0-2l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.8-1l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.8 1l1.7-.7 1.4 2.4-1.4 1.1a8 8 0 0 1 0 2Z"/></svg>Settings</span>
+    <form action="/logout" method="post" class="mobile-logout"><button class="button" type="submit">Sign out</button></form>
   </nav>
-  <form class="logout" method="post" action="/logout">
-    <button class="pill" type="submit"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>Log out</button>
-  </form>
-</header>
-
+  <div class="sidebar-footer">
+    <span class="device-label">DEVICE</span>
+    <span class="device-name" id="sidebar-device">—</span>
+    <select class="select device-select" id="device-select" aria-label="Select device"></select>
+    <div class="sidebar-status"><span class="status-dot" id="sidebar-dot"></span><span id="sidebar-fresh">Waiting for telemetry</span></div>
+    <span class="app-version">Version unavailable</span>
+    <form action="/logout" method="post" class="logout-form"><button class="button" type="submit">Sign out</button></form>
+  </div>
+</aside>
 <main>
-  <div class="row">
-    <div class="bar">
-      <div style="display:flex;align-items:center;gap:8px">
-        <label for="device">Device</label>
-        <select id="device" hidden></select>
-        <b id="device-name" style="font-size:14px">—</b>
-      </div>
-      <div class="fresh" id="fresh">
-        <span class="dot"></span>
-        <div><b id="fresh-state">Loading</b><div class="muted" id="fresh-age">&nbsp;</div></div>
-      </div>
+<section class="page" id="page-dashboard" aria-labelledby="dashboard-title">
+  <div class="page-header">
+    <div><h1 id="dashboard-title">System Overview</h1><div class="subtitle">BESS Monitoring <span aria-hidden="true">·</span> <span data-device>—</span></div></div>
+    <select class="select device-select mobile-device-select" aria-label="Select device"></select>
+    <div class="telemetry-banner offline" id="telemetry-banner" role="status" aria-live="polite">
+      <svg class="banner-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+      <div class="banner-copy"><div class="banner-title" id="banner-title">Waiting for telemetry</div><div class="banner-detail" id="banner-detail">No readings received yet</div></div>
+      <span class="health-pill" id="last-health">Last known health: Unknown</span>
     </div>
-
-    <section class="status" id="status" aria-label="System status" data-only="dashboard" hidden>
-      <svg class="i" id="status-ok-icon" width="28" height="28" viewBox="0 0 24 24" aria-hidden="true" stroke="#4FE7AF"><circle cx="12" cy="12" r="10"/><path d="M8 12l3 3 5-6"/></svg>
-      <svg class="i" id="status-fault-icon" width="28" height="28" viewBox="0 0 24 24" aria-hidden="true" stroke="#FF7A7A" hidden><path d="M12 3l10 18H2z"/><path d="M12 10v4"/><path d="M12 17.5h.01"/></svg>
-      <b id="status-title">System OK</b>
-      <span id="status-detail"></span>
-    </section>
   </div>
-
-  <div class="banner" id="stale" role="alert" data-only="dashboard" hidden>
-    <svg class="i" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" stroke="#FFC857"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-    <div><strong id="stale-title">Stale data.</strong> <span id="stale-text"></span></div>
+  <div class="metrics" aria-label="Current telemetry summary">
+    <article class="metric-card"><svg class="metric-icon solar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/></svg><div><div class="metric-label">Solar (PV)</div><div class="metric-value"><span data-k="solar_p">—</span><span class="unit">W</span></div></div></article>
+    <article class="metric-card"><svg class="metric-icon grid-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 10-13h-7z"/></svg><div><div class="metric-label">Grid</div><div class="metric-value"><span data-k="grid_p">—</span><span class="unit">W</span></div></div></article>
+    <article class="metric-card"><svg class="metric-icon load-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m3 11 9-8 9 8v10H3z"/><path d="M9 21v-6h6v6"/></svg><div><div class="metric-label">Load</div><div class="metric-value"><span data-k="load_p">—</span><span class="unit">W</span></div></div></article>
+    <article class="metric-card"><svg class="metric-icon battery-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="2" y="6" width="18" height="12" rx="2"/><path d="M22 10v4M6 9v6m4-6v6"/></svg><div><div class="metric-label">Battery SoC</div><div class="metric-value"><span data-k="soc">—</span><span class="unit">%</span></div></div></article>
   </div>
-
-  <!-- Dashboard: energy flow, then battery and cell details -->
-  <div id="v-dashboard" style="display:flex;flex-direction:column;gap:16px">
-  <section class="card ef-card" aria-labelledby="ef-h">
-    <div class="card-head">
-      <h2 id="ef-h">Energy flow</h2>
-      <span class="muted">Arrows show the direction of power flow</span>
-    </div>
-    <div class="ef-grid" role="group" aria-label="Energy flow between solar, grid, inverter, load and battery">
-      <div class="ef-node" style="grid-row:1;grid-column:3">
-        <svg class="i" width="28" height="28" viewBox="0 0 24 24" aria-hidden="true" stroke="#4FE7AF"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
-        <div class="ef-name">Solar (PV)</div>
-        <div class="ef-val"><span data-k="solar_p">—</span> <span class="unit">W</span></div>
-        <div class="muted" data-k="solar_detail"></div>
+  <div class="dashboard-primary">
+    <article class="card energy-card">
+      <div class="card-header"><h2>Energy Flow</h2><div class="flow-legend"><span class="legend-item"><i class="legend-line"></i>Active flow</span><span class="legend-item"><i class="legend-line none"></i>No flow</span></div></div>
+      <div class="card-body">
+        <div class="flow-grid" role="group" aria-label="Energy flow between solar, grid, inverter, load and battery">
+          <div class="flow-node solar-node"><svg class="equip-icon solar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/></svg><span class="flow-name">Solar (PV)</span><span class="flow-value"><span data-k="solar_p">—</span> <small class="unit">W</small></span><span class="flow-meta" data-k="solar_detail"></span></div>
+          <div class="flow-conn vertical pv-conn stale" id="f-pv" aria-hidden="true"></div>
+          <div class="flow-node grid-node"><svg class="equip-icon grid-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M13 2 4 14h7l-1 8 10-13h-7z"/></svg><span class="flow-name">Grid</span><span class="flow-value"><span data-k="grid_p">—</span> <small class="unit">W</small></span><span class="flow-meta" data-k="grid_detail"></span></div>
+          <div class="flow-conn horizontal grid-conn stale" id="f-grid" aria-hidden="true"></div>
+          <div class="flow-node inverter-node" id="inverter"><svg class="equip-icon" style="color:var(--equipment-inverter)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M5 12c1.3-4 2.7-4 4 0s2.7 4 4 0 2.7-4 4 0"/></svg><span class="flow-name">Inverter</span><span class="inverter-state unknown" id="inv-state">Unknown</span></div>
+          <div class="flow-conn horizontal load-conn stale" id="f-load" aria-hidden="true"></div>
+          <div class="flow-node load-node"><svg class="equip-icon load-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m3 11 9-8 9 8v10H3z"/><path d="M9 21v-6h6v6"/></svg><span class="flow-name">Load</span><span class="flow-value"><span data-k="load_p">—</span> <small class="unit">W</small></span><span class="flow-meta" data-k="load_detail"></span></div>
+          <div class="flow-conn vertical bat-conn stale" id="f-bat" aria-hidden="true"></div>
+          <div class="flow-node battery-node"><svg class="equip-icon battery-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="6" width="18" height="12" rx="2"/><path d="M22 10v4M6 9v6m4-6v6"/></svg><span class="flow-name">Battery</span><span class="flow-value"><span data-k="soc">—</span> <small class="unit">% SoC</small></span><span class="flow-meta" data-k="bat_detail"></span></div>
+        </div>
       </div>
-      <div class="ef-conn ef-pv" id="f-pv" style="grid-row:2;grid-column:3"><div class="ef-v"></div><svg class="ef-arrow" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M0 0L14 0L7 14z"/></svg></div>
-
-      <div class="ef-node" style="grid-row:3;grid-column:1">
-        <svg class="i" width="28" height="28" viewBox="0 0 24 24" aria-hidden="true" stroke="#0C81E4"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>
-        <div class="ef-name">Grid</div>
-        <div class="ef-val"><span data-k="grid_p">—</span> <span class="unit">W</span></div>
-        <div class="muted" data-k="grid_detail"></div>
-      </div>
-      <div class="ef-conn ef-gr" id="f-grid" style="grid-row:3;grid-column:2"><div class="ef-h"></div><svg class="ef-arrow" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M0 0L14 7L0 14z"/></svg></div>
-
-      <div class="ef-node inv" id="inverter" style="grid-row:3;grid-column:3">
-        <svg class="i" width="28" height="28" viewBox="0 0 24 24" aria-hidden="true" stroke="#fff"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M5.5 12c1.2-3.6 2.6-3.6 3.8 0s2.6 3.6 3.8 0 2.6-3.6 3.8 0"/></svg>
-        <div class="ef-name">Inverter</div>
-        <div class="inv-state" id="inv-state">—</div>
-      </div>
-      <div class="ef-conn ef-ld" id="f-load" style="grid-row:3;grid-column:4"><div class="ef-h"></div><svg class="ef-arrow" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M0 0L14 7L0 14z"/></svg></div>
-
-      <div class="ef-node" style="grid-row:3;grid-column:5">
-        <svg class="i" width="28" height="28" viewBox="0 0 24 24" aria-hidden="true" stroke="#11C4D4"><path d="M3 11l9-8 9 8v10H3z"/><path d="M9 21v-6h6v6"/></svg>
-        <div class="ef-name">Load</div>
-        <div class="ef-val"><span data-k="load_p">—</span> <span class="unit">W</span></div>
-        <div class="muted" data-k="load_detail"></div>
-      </div>
-      <div class="ef-conn ef-bt" id="f-bat" style="grid-row:4;grid-column:3"><div class="ef-v"></div><svg class="ef-arrow" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M0 0L14 0L7 14z"/></svg></div>
-
-      <div class="ef-node" style="grid-row:5;grid-column:3">
-        <svg class="i" width="28" height="28" viewBox="0 0 24 24" aria-hidden="true" stroke="#CCF1CD"><path d="M3 8h15a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><path d="M22 11v2"/><path d="M6 11v2M10 11v2M14 11v2"/></svg>
-        <div class="ef-name">Battery</div>
-        <div class="ef-val"><span data-k="soc">—</span> <span class="unit">% SoC</span></div>
-        <div class="muted" data-k="bat_detail"></div>
-        <span class="chip" data-k="bat_state" data-chip>—</span>
-      </div>
-    </div>
-    <div class="muted" id="flow-paused" style="color:var(--stale);text-align:center" hidden>Flow animation is paused because the data is stale.</div>
-  </section>
-
-  <div class="row">
-    <section class="card" style="flex:1 1 420px" aria-labelledby="bat-h">
-      <div class="card-head">
-        <h2 id="bat-h">Battery</h2>
-        <span class="chip lg" data-k="bat_state" data-chip>—</span>
-      </div>
-      <div class="row" style="flex:1 1 auto">
-        <div class="gauge-wrap">
-          <div class="gauge">
-            <svg viewBox="0 0 120 120" role="img" id="gauge" aria-label="State of charge">
-              <circle cx="60" cy="60" r="48" style="fill:none;stroke:var(--well);stroke-width:12"/>
-              <circle id="gauge-arc" cx="60" cy="60" r="48" transform="rotate(-90 60 60)" style="fill:none;stroke:var(--solar);stroke-width:12;stroke-linecap:round;stroke-dasharray:0 301.6"/>
-            </svg>
-            <div class="gauge-label"><b><span data-k="soc">—</span>%</b><div class="muted" style="margin-top:4px">SoC</div></div>
+    </article>
+    <div class="battery-stack">
+      <article class="card battery-overview">
+        <div class="card-header"><h2>Battery Overview</h2><span class="mode-badge" id="battery-mode">Unknown</span></div>
+        <div class="battery-overview-body">
+          <div class="gauge" role="img" id="gauge" aria-label="State of charge unavailable">
+            <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="48" fill="none" stroke="var(--bg-elevated)" stroke-width="11"/><circle id="gauge-arc" cx="60" cy="60" r="48" fill="none" stroke="var(--equipment-battery)" stroke-width="11" stroke-linecap="round" transform="rotate(-90 60 60)" stroke-dasharray="0 301.6"/></svg>
+            <div class="gauge-label"><b class="gauge-value" data-k="gauge-soc">—</b><span class="gauge-caption">SoC</span></div>
+          </div>
+          <div class="battery-metrics">
+            <div class="battery-metric"><div class="battery-metric-label">Voltage</div><div class="battery-metric-value"><span data-k="bat_v">—</span><span class="unit">V</span></div></div>
+            <div class="battery-metric"><div class="battery-metric-label">Current</div><div class="battery-metric-value"><span data-k="bat_a">—</span><span class="unit">A</span></div></div>
+            <div class="battery-metric"><div class="battery-metric-label">SoH</div><div class="battery-metric-value"><span data-k="soh">—</span><span class="unit">%</span></div></div>
+            <div class="battery-metric"><div class="battery-metric-label">Temperature</div><div class="battery-metric-value"><span data-k="battery-temp">—</span><span class="unit">°C</span></div></div>
           </div>
         </div>
-        <div class="tiles">
-          <div class="tile"><div class="muted">SoH</div><div class="v"><span data-k="soh">—</span><span class="unit"> %</span></div></div>
-          <div class="tile"><div class="muted">Voltage</div><div class="v"><span data-k="bat_v">—</span><span class="unit"> V</span></div></div>
-          <div class="tile"><div class="muted">Current</div><div class="v"><span data-k="bat_a">—</span><span class="unit"> A</span></div></div>
-          <div class="tile"><div class="muted">Temperatures</div><div class="v"><span data-k="temp1">—</span><span class="unit"> °C</span></div><div class="v2" data-k="temp_rest"></div></div>
-        </div>
-      </div>
-    </section>
-
-    <section class="card" style="flex:1 1 360px" aria-labelledby="cell-h">
-      <h2 id="cell-h">Cell voltage</h2>
-      <div class="cell-stats">
-        <div class="tile"><div class="muted">Min</div><div class="v"><span data-k="cell_min">—</span><span class="unit"> mV</span></div></div>
-        <div class="tile"><div class="muted">Max</div><div class="v"><span data-k="cell_max">—</span><span class="unit"> mV</span></div></div>
-        <div class="tile"><div class="muted">Delta</div><div class="v"><span data-k="cell_delta">—</span><span class="unit"> mV</span></div></div>
-      </div>
-      <div class="cells" id="cells" role="img" aria-label="Cell voltages"></div>
-      <div class="muted" id="cells-note"></div>
-    </section>
-  </div>
-  </div>
-
-  <!-- History -->
-  <div id="v-history" style="display:flex;flex-direction:column;gap:16px" hidden>
-    <div class="card-head">
-      <h1>History</h1>
-      <div role="group" aria-label="Time range" id="range" style="display:flex;flex-wrap:wrap;gap:8px">
-        <button class="pill outline" data-h="1">1h</button><button class="pill outline" data-h="6">6h</button>
-        <button class="pill outline" data-h="24">24h</button><button class="pill outline" data-h="168">7d</button>
-        <button class="pill outline" data-h="720">30d</button><button class="pill outline" data-h="2160">90d</button>
-        <button class="pill outline" data-h="8760">1y</button>
-      </div>
+      </article>
+      <article class="card series-card-wrap">
+        <div class="card-header"><h2>Battery Series Voltage</h2><span class="device-label" id="series-count">—</span></div>
+        <div class="series-body"><div class="series-grid" id="series-grid" role="list" aria-label="Battery series voltages"><div class="empty-state">No cell data</div></div></div>
+      </article>
     </div>
-    <section class="card chart-card" aria-labelledby="c1-h">
-      <div class="card-head"><h2 id="c1-h">State of charge</h2>
-        <div class="legend"><span><i class="sw" style="--c:#4FE7AF"></i>SoC (%)</span></div></div>
-      <div class="chart" id="c-soc"></div><div class="muted" data-k="note"></div>
-    </section>
-    <section class="card chart-card" aria-labelledby="c2-h">
-      <div class="card-head"><h2 id="c2-h">Power</h2>
-        <div class="legend"><span><i class="sw" style="--c:#4FE7AF"></i>Solar (W)</span><span><i class="sw dash" style="--c:#0C81E4"></i>Grid (W)</span><span><i class="sw" style="--c:#11C4D4"></i>Load (W)</span></div></div>
-      <div class="chart" id="c-power"></div><div class="muted" data-k="note"></div>
-    </section>
-    <section class="card chart-card" aria-labelledby="c3-h">
-      <div class="card-head"><h2 id="c3-h">Battery current</h2>
-        <div class="legend"><span><i class="sw" style="--c:#11C4D4"></i>Current (A)</span></div></div>
-      <div class="chart" id="c-current"></div><div class="muted" data-k="note"></div>
-    </section>
-    <section class="card chart-card" aria-labelledby="c4-h">
-      <div class="card-head"><h2 id="c4-h">Cell range</h2>
-        <div class="legend"><span><i class="sw" style="--c:#CCF1CD"></i>Cell max (mV)</span><span><i class="sw dash" style="--c:#CCF1CD"></i>Cell min (mV)</span></div></div>
-      <div class="chart" id="c-cells"></div><div class="muted" data-k="note"></div>
-    </section>
-    <footer class="note">All times are server time (UTC).</footer>
   </div>
+  <div class="dashboard-secondary">
+    <article class="card trend-card">
+      <div class="card-header"><h2>Energy Trends</h2><label class="control-group"><span class="device-label">Period</span><select class="select" id="trend-period" aria-label="Energy trend period"><option value="24">Last 24 Hours</option><option value="6">Last 6 Hours</option><option value="168">Last 7 Days</option></select></label></div>
+      <div class="chart-area"><div class="chart" id="trend-chart"></div><div class="chart-empty" id="trend-empty">Loading trend data…</div></div>
+    </article>
+    <article class="card events-card">
+      <div class="card-header"><h2>Recent Events</h2><span class="device-label">Latest status changes</span></div>
+      <div class="event-list" id="event-list"><div class="empty-state">Loading events…</div></div>
+    </article>
+  </div>
+</section>
+<section class="page" id="page-history" aria-labelledby="history-title" hidden>
+  <div class="page-header"><div><h1 id="history-title">History</h1><div class="subtitle">BESS Monitoring <span aria-hidden="true">·</span> <span data-device>—</span></div></div><select class="select device-select mobile-device-select" aria-label="Select device"></select></div>
+  <div class="card toolbar">
+    <div class="control-group"><label for="history-period">Period</label><select class="select" id="history-period"><option value="1">Last Hour</option><option value="6">Last 6 Hours</option><option value="24" selected>Last 24 Hours</option><option value="168">Last 7 Days</option><option value="720">Last 30 Days</option><option value="2160">Last 90 Days</option><option value="8760">Last Year</option></select></div>
+    <div class="control-group"><label for="history-resolution">Resolution</label><select class="select" id="history-resolution"><option value="15m" selected>15 Minutes</option><option value="1h">1 Hour</option></select></div>
+    <button class="button primary" id="export-csv" type="button" disabled>Export CSV</button>
+  </div>
+  <article class="card history-card" aria-labelledby="power-heading">
+    <div class="card-header"><h2 id="power-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--equipment-grid)" stroke-width="2" style="vertical-align:-4px;margin-right:8px"><path d="M13 2 4 14h7l-1 8 10-13h-7z"/></svg>Power</h2></div>
+    <div class="history-chart-grid"><div class="chart-area"><div class="chart" id="power-chart"></div><div class="chart-empty" id="power-empty">No data available for the selected period</div></div><div class="series-legend" id="power-legend"></div></div>
+  </article>
+  <article class="card history-card" aria-labelledby="voltage-heading">
+    <div class="card-header"><h2 id="voltage-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--chart-voltage)" stroke-width="2" style="vertical-align:-4px;margin-right:8px"><rect x="3" y="6" width="17" height="12" rx="2"/><path d="M21 10v4M7 9v6m4-6v6"/></svg>Voltage</h2></div>
+    <div class="history-chart-grid"><div class="chart-area"><div class="chart" id="voltage-chart"></div><div class="chart-empty" id="voltage-empty">No data available for the selected period</div></div><div class="series-legend" id="voltage-legend"></div></div>
+  </article>
+  <article class="card history-card" aria-labelledby="temperature-heading">
+    <div class="card-header"><h2 id="temperature-heading"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--chart-temperature)" stroke-width="2" style="vertical-align:-4px;margin-right:8px"><path d="M14 14.8V5a3 3 0 0 0-6 0v9.8a5 5 0 1 0 6 0Z"/><path d="M11 11v7"/></svg>Temperature</h2></div>
+    <div class="history-chart-grid"><div class="chart-area"><div class="chart" id="temperature-chart"></div><div class="chart-empty" id="temperature-empty">No data available for the selected period</div></div><div class="series-legend" id="temperature-legend"></div></div>
+  </article>
+</section>
 </main>
-
+</div>
 <script src="uplot.min.js?v=1.6.32"></script>
 <script>
 "use strict";
-const LATEST_MS = 5000, HISTORY_MS = 30000, STALE_S = 60, CHART_H = 180;
-const RANGES = [1, 6, 24, 168, 720, 2160, 8760];
-const VIEWS = ["dashboard", "history"];
-
-const state = {
-  device: localStorage.getItem("device") || "",
-  hours: RANGES.includes(+localStorage.getItem("hours")) ? +localStorage.getItem("hours") : 24,
-  view: "dashboard",
-  from: 0, to: 1,
-};
-let latest = null, lastTS = 0, serverAt = 0, fetchedAt = 0, connError = false;
-
-// ---------- helpers ----------
 const $ = id => document.getElementById(id);
-const ok = v => v != null && isFinite(v);
-const num = (v, d) => ok(v) ? String(+v.toFixed(d)) : "—";        // trims trailing zeros
-const signed = (v, d) => ok(v) ? (v > 0 ? "+" : "") + num(v, d) : "—";
-const set = (k, text) => document.querySelectorAll(`[data-k="${k}"]`).forEach(el => el.textContent = text);
-const join = parts => parts.filter(p => !p.startsWith("—")).join(", ");
-
-function ago(s) {
-  s = Math.max(0, Math.round(s));
-  if (s < 120) return s + " s";
-  if (s < 7200) return Math.round(s / 60) + " min";
-  if (s < 172800) return Math.round(s / 3600) + " h";
-  return Math.round(s / 86400) + " d";
-}
-
-// getJSON returns the body and the server clock (Date header), so "stale" is judged by server time.
+const LATEST_MS = 5000, HISTORY_MS = 30000, STALE_S = 60, MAX_POINTS = 500;
+const PERIODS = [1,6,24,168,720,2160,8760];
+const COLORS = {solar:"#1697F6",grid:"#FFBF00",load:"#17E36A",voltage:"#22D3EE",temperature:"#A970F5",axis:"#94A3B8",gridline:"#334155"};
+const savedHours=Number(localStorage.getItem("hours")),savedTrendHours=Number(localStorage.getItem("trendHours")),savedResolution=localStorage.getItem("resolution");
+const state = {device:localStorage.getItem("device")||"",view:"dashboard",hours:PERIODS.includes(savedHours)?savedHours:24,resolution:["15m","1h"].includes(savedResolution)?savedResolution:"15m",trendHours:[6,24,168].includes(savedTrendHours)?savedTrendHours:24,from:0,to:1};
+if(state.hours>2160)state.resolution="1h";
+let latest=null, lastTS=0, serverAt=0, fetchedAt=0, connError=false, history=null, historyCharts=[], trendChart=null, refreshLock=false;
+const ok = v => v !== null && v !== undefined && Number.isFinite(Number(v));
+const fmt = (v,d=0) => ok(v) ? Number(v).toLocaleString(undefined,{minimumFractionDigits:0,maximumFractionDigits:d}) : "—";
+const signed = (v,d=1) => ok(v) ? (Number(v)>0?"+":"")+fmt(v,d) : "—";
+const ago = seconds => { seconds=Math.max(0,Math.round(seconds)); if(seconds<120)return seconds+" s";if(seconds<7200)return Math.round(seconds/60)+" min";if(seconds<172800)return Math.round(seconds/3600)+" h";return Math.round(seconds/86400)+" d"; };
+const query = () => "device_id="+encodeURIComponent(state.device);
+const serverNow = () => serverAt+(Date.now()/1000-fetchedAt);
+const stale = () => lastTS>0 && serverNow()-lastTS>STALE_S;
 async function getJSON(url) {
-  const ac = new AbortController();
-  const t = setTimeout(() => ac.abort(), 8000);
-  try {
-    const r = await fetch(url, { signal: ac.signal, cache: "no-store" });
-    if (r.status === 401) { location.href = "/login"; throw new Error("signed out"); }
-    const body = await r.json().catch(() => ({}));
-    if (!r.ok) throw Object.assign(new Error(body.error || r.statusText), { status: r.status });
-    const d = Date.parse(r.headers.get("Date"));
-    return { data: body, now: isNaN(d) ? Date.now() / 1000 : d / 1000 };
-  } finally {
-    clearTimeout(t);
-  }
+  const ac=new AbortController(), timer=setTimeout(()=>ac.abort(),8000);
+  try { const r=await fetch(url,{signal:ac.signal,cache:"no-store"});if(r.status===401){location.href="/login";throw Error("signed out");}const data=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(Error(data.error||r.statusText),{status:r.status});const date=Date.parse(r.headers.get("Date"));return {data,now:Number.isNaN(date)?Date.now()/1000:date/1000}; }
+  finally {clearTimeout(timer);}
 }
-const q = () => "device_id=" + encodeURIComponent(state.device);
-
-// ---------- routing (#dashboard, #history; anything else, e.g. an old #battery link, shows the dashboard) ----------
-function route() {
-  const v = location.hash.slice(1);
-  state.view = VIEWS.includes(v) ? v : "dashboard";
-  VIEWS.forEach(name => $("v-" + name).hidden = name !== state.view);
-  document.querySelectorAll("nav a").forEach(a =>
-    a.dataset.view === state.view ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
-  document.title = "BESS Monitor, " + state.view[0].toUpperCase() + state.view.slice(1);
-  renderFreshness();
-  if (state.view === "history") {
-    if (!charts.length) buildCharts();
-    loadHistory();
-  }
-}
-window.addEventListener("hashchange", route);
-
-// ---------- devices ----------
-async function loadDevices() {
-  const { data } = await getJSON("/api/devices");
-  const ids = data.map(d => d.device_id);
-  if (!ids.includes(state.device)) state.device = ids[0] || "";
-  const sel = $("device");
-  sel.hidden = ids.length < 2;
-  $("device-name").hidden = ids.length > 1;
-  $("device-name").textContent = state.device || "No devices yet";
-  if (sel.options.length !== ids.length || ids.some((id, i) => sel.options[i].value !== id)) {
-    sel.replaceChildren(...ids.map(id => new Option(id, id)));
-  }
-  sel.value = state.device;
-}
-
-// ---------- latest ----------
-async function pollLatest() {
-  if (!state.device) return;
-  try {
-    const { data, now } = await getJSON("/api/latest?" + q());
-    latest = data; lastTS = data.ts; serverAt = now; fetchedAt = Date.now() / 1000; connError = false;
-    render(data);
-  } catch (e) {
-    if (e.status === 404) { latest = null; lastTS = 0; }
-    else connError = true;
-  }
-  renderFreshness();
-}
-
-// Server time now, estimated from the last response's Date header.
-const serverNow = () => serverAt + (Date.now() / 1000 - fetchedAt);
-const isStale = () => lastTS > 0 && serverNow() - lastTS > STALE_S;
-
-function renderFreshness() {
-  const f = $("fresh"), stale = isStale();
-  f.className = "fresh" + (connError ? " offline" : stale ? " stale" : "");
-  $("fresh-state").textContent = connError ? "Offline" : !lastTS ? "No data" : stale ? "Stale" : "Online";
-  $("fresh-age").textContent = lastTS ? "Updated " + ago(serverNow() - lastTS) + " ago" : connError ? "Server unreachable" : "Waiting for a reading";
-
-  const dash = state.view === "dashboard";
-  $("status").hidden = !dash || !latest;
-  $("stale").hidden = !dash || !(stale || connError);
-  $("stale-title").textContent = connError ? "Connection problem." : "Stale data.";
-  $("stale-text").textContent = connError
-    ? "Cannot reach the server. Values below may be out of date."
-    : "The latest reading is " + ago(serverNow() - lastTS) + " old by server time. Values below may be out of date.";
-  $("flow-paused").hidden = !stale;
-  if (latest) renderFlow(latest, stale);
-}
-setInterval(renderFreshness, 1000);
-
-function batteryState(b) {
-  if (!ok(b.current) || Math.abs(b.current) < 0.05) return "idle";
-  return b.current > 0 ? "charging" : "discharging";
-}
-
-function render(r) {
-  const b = r.battery || {}, s = r.solar || {}, g = r.grid || {}, l = r.load || {};
-
-  // status
-  const fault = r.status === 255;
-  $("status").classList.toggle("fault", fault);
-  $("status").setAttribute("role", fault ? "alert" : "status");
-  // SVG elements have no .hidden property; toggle the attribute.
-  $("status-ok-icon").toggleAttribute("hidden", fault);
-  $("status-fault-icon").toggleAttribute("hidden", !fault);
-  $("status-title").textContent = fault ? "Fault" : "System OK";
-  $("status-detail").textContent = "status " + r.status + ", " +
-    (b.error_code ? "error_code " + b.error_code : "no battery error");
-  $("inverter").classList.toggle("fault", fault);
-  $("inv-state").textContent = fault ? "Fault" : "Status OK";
-
-  // values
-  set("solar_p", num(s.power, 2));
-  set("solar_detail", join([num(s.voltage, 1) + " V", num(s.current, 1) + " A"]));
-  set("grid_p", num(g.power, 2));
-  set("grid_detail", join([num(g.voltage, 1) + " V", num(g.current, 1) + " A", num(g.freq, 2) + " Hz"]));
-  set("load_p", num(l.power, 2));
-  set("load_detail", join([num(l.voltage, 1) + " V", num(l.current, 1) + " A", num(l.freq, 2) + " Hz"]));
-  set("soc", num(b.soc, 0));
-  set("bat_detail", join([signed(b.current, 1) + " A", num(b.voltage, 1) + " V"]));
-  set("soh", num(b.soh, 0));
-  set("bat_v", num(b.voltage, 2));
-  set("bat_a", signed(b.current, 1));
-  const st = batteryState(b);
-  set("bat_state", st[0].toUpperCase() + st.slice(1));
-  document.querySelectorAll("[data-chip]").forEach(el => el.className = el.className.replace(/ (charging|discharging|idle)/g, "") + " " + st);
-
-  const temps = b.temperature || [];
-  set("temp1", temps.length ? num(temps[0], 1) : "—");
-  set("temp_rest", temps.slice(1).map(t => num(t, 1) + " °C").join(" / "));
-
-  // SoC gauge: circumference of r=48 is 301.6
-  const soc = ok(b.soc) ? Math.max(0, Math.min(100, b.soc)) : 0;
-  $("gauge-arc").style.strokeDasharray = (soc / 100 * 301.6).toFixed(1) + " 301.6";
-  $("gauge").setAttribute("aria-label", "State of charge " + num(b.soc, 0) + " percent");
-
-  renderCells(b.cell_voltage || []);
-}
-
-// Energy flow connectors: direction from the sign of each power/current.
-// fwd = the drawn direction (solar/grid into the inverter, inverter out to load and battery).
-function setFlow(id, dir, stale) {
-  const el = $(id);
-  el.classList.toggle("rev", dir < 0);
-  el.classList.toggle("none", dir === 0);
-  el.classList.toggle("off", dir === 0 || stale);
-}
-function renderFlow(r, stale) {
-  const b = r.battery || {}, s = r.solar || {}, g = r.grid || {}, l = r.load || {};
-  const sign = (v, eps) => !ok(v) || Math.abs(v) < eps ? 0 : Math.sign(v);
-  setFlow("f-pv", sign(s.power, 1), stale);
-  setFlow("f-grid", sign(g.power, 1), stale);
-  setFlow("f-load", sign(l.power, 1), stale);
-  setFlow("f-bat", sign(b.current, 0.05), stale); // + charging (into battery), - discharging
-}
-
-function renderCells(cells) {
-  const box = $("cells");
-  if (!cells.length) {
-    box.replaceChildren();
-    ["cell_min", "cell_max", "cell_delta"].forEach(k => set(k, "—"));
-    $("cells-note").textContent = "No cell data";
-    return;
-  }
-  const lo = Math.min(...cells), hi = Math.max(...cells);
-  const iLo = cells.indexOf(lo), iHi = cells.indexOf(hi);
-  set("cell_min", lo); set("cell_max", hi); set("cell_delta", hi - lo);
-
-  // Scale bars to a range rounded out to 10 mV around min..max, so small differences show.
-  const a = Math.floor((lo - 5) / 10) * 10, z = Math.ceil((hi + 5) / 10) * 10;
-  $("cells-note").textContent = `Bars scaled to ${a} to ${z} mV. Cell numbers below each bar.`;
-  box.setAttribute("aria-label", "Cell voltages in mV: " + cells.map((mv, i) =>
-    `cell ${i + 1} ${mv}${i === iHi ? " (max)" : i === iLo ? " (min)" : ""}`).join(", "));
-  box.replaceChildren(...cells.map((mv, i) => {
-    const c = document.createElement("div");
-    c.className = "cell" + (i === iHi ? " max" : i === iLo ? " min" : "");
-    c.title = "Cell " + (i + 1) + ": " + mv + " mV";
-    const v = document.createElement("div");
-    v.className = "cv";
-    v.textContent = i === iHi ? "max" : i === iLo ? "min" : mv;
-    const bar = document.createElement("div");
-    bar.className = "b";
-    bar.style.height = Math.max(3, (mv - a) / (z - a) * 100) * 0.8 + "%";
-    const n = document.createElement("div");
-    n.textContent = i + 1;
-    c.append(v, bar, n);
-    return c;
-  }));
-  // Hide per-bar values when bars get too narrow for them (many cells or a phone).
-  box.classList.toggle("dense", box.clientWidth / cells.length < 40);
-}
-
-// ---------- history charts ----------
-const C = { solar: "#4FE7AF", grid: "#0C81E4", load: "#11C4D4", key: "#CCF1CD", text2: "#A8C3DA", gridline: "#24507C" };
-const CHARTS = [
-  { id: "c-soc", unit: "%", y: () => [0, 100], series: [
-    { label: "SoC", key: "bat_soc", color: C.solar, d: 1, u: "%", fill: "rgba(12,78,140,0.55)" }] },
-  { id: "c-power", unit: " W", zero: true, series: [
-    { label: "Solar", key: "solar_power", color: C.solar, d: 0, u: "W" },
-    { label: "Grid", key: "grid_power", color: C.grid, d: 0, u: "W", dash: [8, 5] },
-    { label: "Load", key: "load_power", color: C.load, d: 0, u: "W" }] },
-  { id: "c-current", unit: " A", zero: true, series: [
-    { label: "Current", key: "bat_current", color: C.load, d: 2, u: "A" }] },
-  { id: "c-cells", unit: "", series: [
-    { label: "Cell max", key: "cell_max_mv", color: C.key, d: 0, u: "mV", width: 2 },
-    { label: "Cell min", key: "cell_min_mv", color: C.key, d: 0, u: "mV", width: 2, dash: [6, 4] }] },
+function setValues(key,value){document.querySelectorAll(`[data-k="${key}"]`).forEach(el=>el.textContent=value);}
+function route(){state.view=location.hash==="#history"?"history":"dashboard";$("page-dashboard").hidden=state.view!=="dashboard";$("page-history").hidden=state.view!=="history";document.querySelectorAll("[data-view]").forEach(a=>a.setAttribute("aria-current",a.dataset.view===state.view?"page":"false"));document.title="BESS Monitor · "+(state.view==="history"?"History":"Dashboard");$("sidebar").classList.remove("nav-open");$("menu-toggle").setAttribute("aria-expanded","false");if(state.view==="dashboard"){buildTrend();loadTrend();loadEvents();}else{buildHistoryCharts();loadHistory();}requestAnimationFrame(resizeCharts);renderFreshness();}
+window.addEventListener("hashchange",route);
+$("menu-toggle").addEventListener("click",()=>{const open=$("sidebar").classList.toggle("nav-open");$("menu-toggle").setAttribute("aria-expanded",String(open));$("menu-toggle").setAttribute("aria-label",open?"Close navigation":"Open navigation");});
+function batteryMode(b){if(!ok(b.current))return"unknown";if(Math.abs(Number(b.current))<.05)return"idle";return Number(b.current)>0?"charging":"discharging";}
+async function loadDevices(){const {data}=await getJSON("/api/devices");const ids=data.map(d=>d.device_id);if(!ids.includes(state.device))state.device=ids[0]||"";document.querySelectorAll("[data-device]").forEach(el=>el.textContent=state.device||"No device selected");document.querySelectorAll(".device-select").forEach(select=>{select.hidden=ids.length<2;if(select.options.length!==ids.length||ids.some((id,i)=>select.options[i]?.value!==id))select.replaceChildren(...ids.map(id=>new Option(id,id)));select.value=state.device;});$("sidebar-device").hidden=ids.length>1;$("sidebar-device").textContent=state.device||"No device yet";}
+document.querySelectorAll(".device-select").forEach(select=>select.addEventListener("change",e=>{state.device=e.target.value;localStorage.setItem("device",state.device);latest=null;lastTS=0;history=null;clearReading();refreshAll();}));
+async function pollLatest(){if(!state.device)return;try{const {data,now}=await getJSON("/api/latest?"+query());latest=data;lastTS=data.ts;serverAt=now;fetchedAt=Date.now()/1000;connError=false;renderReading(data);}catch(e){if(e.status===404){connError=false;latest=null;lastTS=0;clearReading();}else connError=true;}renderFreshness();}
+function clearReading(){["solar_p","grid_p","load_p","soc","gauge-soc","soh","bat_v","bat_a","battery-temp","solar_detail","grid_detail","load_detail","bat_detail"].forEach(k=>setValues(k,"—"));$("gauge-arc").style.strokeDasharray="0 301.6";renderCells([]);$("inv-state").textContent="Unknown";$("inv-state").className="inverter-state unknown";}
+function renderReading(r){const b=r.battery||{},s=r.solar||{},g=r.grid||{},l=r.load||{};setValues("solar_p",fmt(s.power,0));setValues("grid_p",fmt(g.power,0));setValues("load_p",fmt(l.power,0));setValues("soc",fmt(b.soc,0));setValues("gauge-soc",ok(b.soc)?fmt(b.soc,0)+"%":"—");setValues("soh",fmt(b.soh,0));setValues("bat_v",fmt(b.voltage,1));setValues("bat_a",signed(b.current,1));
+  const temps=Array.isArray(b.temperature)?b.temperature.filter(ok).map(Number):[];setValues("battery-temp",temps.length?fmt(temps.reduce((a,v)=>a+v,0)/temps.length,1):"—");
+  setValues("solar_detail",s.voltage!=null?fmt(s.voltage,1)+" V":"");setValues("grid_detail",[g.voltage!=null?fmt(g.voltage,1)+" V":null,g.freq!=null?fmt(g.freq,1)+" Hz":null].filter(Boolean).join(" · "));setValues("load_detail",[l.voltage!=null?fmt(l.voltage,1)+" V":null,l.current!=null?fmt(l.current,1)+" A":null,l.freq!=null?fmt(l.freq,1)+" Hz":null].filter(Boolean).join(" · "));setValues("bat_detail",[b.current!=null?signed(b.current,1)+" A":null,b.voltage!=null?fmt(b.voltage,1)+" V":null].filter(Boolean).join(" · "));
+  const soc=ok(b.soc)?Math.max(0,Math.min(100,Number(b.soc))):0;$("gauge-arc").style.strokeDasharray=(soc/100*301.6).toFixed(1)+" 301.6";$("gauge").setAttribute("aria-label",ok(b.soc)?"State of charge "+fmt(b.soc,0)+" percent":"State of charge unavailable");
+  const mode=batteryMode(b);$("battery-mode").textContent=mode[0].toUpperCase()+mode.slice(1);$("battery-mode").className="mode-badge "+mode;
+  const fault=r.status===255;$("inv-state").textContent=fault?"Fault":"Normal";$("inv-state").className="inverter-state "+(fault?"fault":"ok");$("inverter").title="Device status "+r.status+(b.error_code!=null?" · Battery error code "+b.error_code:"");
+  renderCells(Array.isArray(b.cell_voltage)?b.cell_voltage:[]);renderFlow(r,stale());}
+function renderCells(values){const box=$("series-grid");$("series-count").textContent=values.length?`${values.length} Series · Cell Voltage (mV)`:"No series reported";if(!values.length){box.innerHTML='<div class="empty-state">No cell data</div>';return;}const icon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="6" width="18" height="12" rx="2"/><path d="M22 10v4M6 9v6m4-6v6"/></svg>';box.replaceChildren(...values.map((v,i)=>{const card=document.createElement("div");card.className="series-card"+(ok(v)?"":" missing");card.setAttribute("role","listitem");const label=document.createElement("div");label.innerHTML=`<div class="series-name">S${i+1}</div><div class="series-reading">${ok(v)?fmt(v,0):"—"}<span class="unit">mV</span></div>`;card.insertAdjacentHTML("afterbegin",icon);card.append(label);return card;}));}
+function renderFreshness(){const age=lastTS?Math.max(0,serverNow()-lastTS):0,isOld=stale();let title="Waiting for telemetry",detail="No readings received yet",variant="offline",health="Unknown";if(connError){title="Telemetry Unavailable";detail=lastTS?"Server connection failed · last reading "+ago(age)+" ago":"Cannot reach the telemetry server";variant="offline";}else if(lastTS){health=latest?.status===255?"Fault":latest?"Normal":"Unknown";if(isOld){title="Telemetry Stale";detail="Last reading received "+ago(age)+" ago";variant="warning";}else if(latest?.status===255){title="Device Fault";detail="Updated "+ago(age)+" ago";variant="critical";}else{title="Telemetry Online";detail="Last reading received "+ago(age)+" ago";variant="online";}}
+  const banner=$("telemetry-banner");banner.className="telemetry-banner "+variant;$("banner-title").textContent=title;$("banner-detail").textContent=detail;$("last-health").textContent="Last known health: "+health;
+  const dot=$("sidebar-dot");dot.className="status-dot "+(variant==="warning"?"stale":variant==="critical"?"fault":variant==="online"?"fresh":"");$("sidebar-fresh").textContent=title+(lastTS?" · "+ago(age):"");if(latest)renderFlow(latest,isOld||connError);if(isOld||connError){$("battery-mode").textContent="Unknown · stale";$("battery-mode").className="mode-badge stale";}else if(latest){const mode=batteryMode(latest.battery||{});$("battery-mode").textContent=mode[0].toUpperCase()+mode.slice(1);$("battery-mode").className="mode-badge "+mode;}}
+function sign(v,epsilon){return !ok(v)||Math.abs(Number(v))<epsilon?0:Math.sign(Number(v));}
+function flow(id,value,epsilon,staleData){const el=$(id),dir=sign(value,epsilon);el.className="flow-conn "+(id==="f-grid"||id==="f-load"?"horizontal ":"vertical ")+(dir===0?"off":staleData?"stale":"active")+(dir<0?" rev":"");}
+function renderFlow(r,isOld){flow("f-pv",r.solar?.power,1,isOld);flow("f-grid",r.grid?.power,1,isOld);flow("f-load",r.load?.power,1,isOld);flow("f-bat",r.battery?.current,.05,isOld);const stateText=isOld?(r.status===255?"Last known · Fault":"Last known · Normal"):(r.status===255?"Fault":"Normal");$("inv-state").textContent=stateText;$("inv-state").className="inverter-state "+(isOld?"unknown":r.status===255?"fault":"ok");}
+const chartDefs=[
+  {id:"power-chart",empty:"power-empty",legend:"power-legend",key:"power",unit:"W",zero:true,series:[{name:"Solar PV",key:"solar_power",color:COLORS.solar,unit:"W",digits:0},{name:"Grid",key:"grid_power",color:COLORS.grid,unit:"W",digits:0},{name:"Load",key:"load_power",color:COLORS.load,unit:"W",digits:0}]},
+  {id:"voltage-chart",empty:"voltage-empty",legend:"voltage-legend",key:"voltage",unit:" V",series:[{name:"Battery Voltage",key:"bat_voltage",color:COLORS.voltage,unit:"V",digits:1}]},
+  {id:"temperature-chart",empty:"temperature-empty",legend:"temperature-legend",key:"temperature",unit:" °C",series:[{name:"Battery Temperature",key:"bat_temp",color:COLORS.temperature,unit:"°C",digits:1}]}
 ];
-let charts = [], history = null;
-const utc = ts => uPlot.tzDate(new Date(ts * 1000), "Etc/UTC");
-
-function padRange(u, lo, hi) {
-  if (lo == null) return [0, 1];
-  const p = (hi - lo) * 0.1 || Math.abs(hi) * 0.05 || 1;
-  return [lo - p, hi + p];
-}
-function zeroRange(u, lo, hi) {
-  if (lo == null) return [0, 1];
-  lo = Math.min(0, lo); hi = Math.max(0, hi);
-  const p = (hi - lo) * 0.08 || 1;
-  return [lo < 0 ? lo - p : 0, hi > 0 ? hi + p : 0];
-}
-
-function timeLabel(ts) {
-  const o = { timeZone: "UTC", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" };
-  if (state.hours <= 6) o.second = "2-digit";
-  if (state.hours > 2160) o.year = "numeric";
-  return new Date(ts * 1000).toLocaleString([], o) + " UTC";
-}
-
-function tooltip(def) {
-  let tip;
-  return { hooks: {
-    init: u => { tip = document.createElement("div"); tip.className = "tip"; u.over.appendChild(tip); },
-    setCursor: u => {
-      const i = u.cursor.idx, left = u.cursor.left;
-      // Hide when no point is near the cursor (e.g. an empty stretch of a long range).
-      if (i == null || left == null || left < 0 || Math.abs(u.valToPos(u.data[0][i], "x") - left) > 40) {
-        tip.style.display = "none"; return;
-      }
-      const head = document.createElement("div");
-      head.className = "t";
-      head.textContent = timeLabel(u.data[0][i]);
-      tip.replaceChildren(head, ...def.series.map((s, k) => {
-        const row = document.createElement("div");
-        row.className = "r";
-        const name = document.createElement("span");
-        const dot = document.createElement("i");
-        dot.style.setProperty("--c", s.color);
-        name.append(dot, s.label);
-        const val = document.createElement("strong");
-        const v = u.data[k + 1][i];
-        val.textContent = ok(v) ? v.toFixed(s.d) + " " + s.u : "—";
-        row.append(name, val);
-        return row;
-      }));
-      tip.style.display = "flex"; tip.style.flexDirection = "column"; tip.style.gap = "4px";
-      const w = tip.offsetWidth, ow = u.over.clientWidth;
-      tip.style.left = (left + 12 + w > ow ? left - w - 12 : left + 12) + "px";
-      tip.style.top = "8px";
-    },
-  } };
-}
-
-function buildCharts() {
-  const axis = { stroke: C.text2, font: "12px " + getComputedStyle(document.body).fontFamily,
-    grid: { stroke: C.gridline, width: 1 }, ticks: { show: false } };
-  const sync = uPlot.sync("bess");
-  charts = CHARTS.map(def => {
-    const el = $(def.id);
-    return new uPlot({
-      width: el.clientWidth || 600, height: CHART_H, tzDate: utc,
-      cursor: { sync: { key: sync.key }, drag: { x: false, y: false }, points: { size: 8 } },
-      legend: { show: false },
-      scales: {
-        x: { time: true, range: () => [state.from, state.to] },
-        y: { range: def.y || (def.zero ? zeroRange : padRange) },
-      },
-      axes: [axis, { ...axis, size: 60, values: (u, vals) => vals.map(v => v + def.unit) }],
-      series: [{}, ...def.series.map(s => ({
-        label: s.label, stroke: s.color, width: s.width || 2.5, dash: s.dash, fill: s.fill, spanGaps: false,
-        points: { fill: s.color },
-      }))],
-      plugins: [tooltip(def)],
-    }, chartData(def), el);
-  });
-}
-
-function chartData(def) {
-  if (!history) return [[], ...def.series.map(() => [])];
-  return [history.ts, ...def.series.map(s => history[s.key])];
-}
-
-const NOTES = { raw: "Raw readings", min: "1-min avg. Faults are kept as the max of each minute.",
-  hour: "1-h avg. Faults are kept as the max of each hour." };
-
-async function loadHistory() {
-  if (!state.device || state.view !== "history") return;
-  try {
-    const { data, now } = await getJSON("/api/history?" + q() + "&hours=" + state.hours);
-    history = data;
-    state.to = now;
-    state.from = now - state.hours * 3600;
-    charts.forEach((c, i) => c.setData(chartData(CHARTS[i])));
-  } catch (e) {
-    connError = e.status == null;
-    renderFreshness();
-  }
-}
-
-function setRange(h) {
-  state.hours = h;
-  localStorage.setItem("hours", h);
-  document.querySelectorAll("#range button").forEach(b => b.setAttribute("aria-pressed", +b.dataset.h === h));
-  set("note", NOTES[h > 2160 ? "hour" : h > 24 ? "min" : "raw"]);
-}
-
-$("range").addEventListener("click", e => {
-  const h = +e.target.dataset.h;
-  if (!h || h === state.hours) return;
-  setRange(h);
-  loadHistory();
-});
-
-$("device").addEventListener("change", e => {
-  state.device = e.target.value;
-  localStorage.setItem("device", state.device);
-  history = null; latest = null; lastTS = 0;
-  charts.forEach((c, i) => c.setData(chartData(CHARTS[i])));
-  pollLatest();
-  loadHistory();
-});
-
-// Resize charts with their containers; recheck cell label density.
-const ro = new ResizeObserver(() => requestAnimationFrame(() => {
-  charts.forEach((c, i) => {
-    const w = $(CHARTS[i].id).clientWidth;
-    if (w && w !== c.width) c.setSize({ width: w, height: CHART_H });
-  });
-  if (latest) renderCells((latest.battery || {}).cell_voltage || []);
-}));
-CHARTS.forEach(d => ro.observe($(d.id)));
-ro.observe($("cells"));
-
-// Poll only while the tab is visible; refresh right away when it comes back.
-async function refreshAll() {
-  try { await loadDevices(); connError = false; } catch (e) { connError = true; }
-  await Promise.all([pollLatest(), loadHistory()]);
-}
-setInterval(() => { if (!document.hidden) pollLatest(); }, LATEST_MS);
-setInterval(() => { if (!document.hidden) refreshAll(); }, HISTORY_MS);
-document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshAll(); });
-
-setRange(state.hours);
-route();
-refreshAll();
+const toDate=ts=>uPlot.tzDate(new Date(ts*1000),"Etc/UTC");
+function rangePad(u,min,max){if(min==null)return[0,1];const p=(max-min)*.12||Math.abs(max)*.05||1;return[min-p,max+p];}
+function rangeZero(u,min,max){if(min==null)return[0,1];min=Math.min(0,min);max=Math.max(0,max);const p=(max-min)*.08||1;return[min<0?min-p:0,max>0?max+p:0];}
+function timeText(ts){const period=state.view==="dashboard"?state.trendHours:state.hours,options={timeZone:"UTC",month:"short",day:"numeric",hour:"2-digit",minute:"2-digit",hourCycle:"h23"};if(period<=6)options.second="2-digit";if(period>2160)options.year="numeric";return new Date(ts*1000).toLocaleString([],options)+" UTC";}
+function tooltip(def){let tip;return{hooks:{init:u=>{tip=document.createElement("div");tip.className="tooltip";u.over.append(tip);},setCursor:u=>{const i=u.cursor.idx,left=u.cursor.left;if(i==null||left==null||left<0||Math.abs(u.valToPos(u.data[0][i],"x")-left)>45){tip.style.display="none";return;}const rows=def.series.map((s,k)=>{const value=u.data[k+1][i],row=document.createElement("div");row.className="tip-row";const n=document.createElement("span");n.textContent=s.name;const v=document.createElement("b");v.textContent=ok(value)?fmt(value,s.digits)+" "+s.unit:"—";row.append(n,v);return row;});const head=document.createElement("div");head.className="tip-time";head.textContent=timeText(u.data[0][i]);tip.replaceChildren(head,...rows);tip.style.display="block";const w=tip.offsetWidth;tip.style.left=(left+12+w>u.over.clientWidth?left-w-12:left+12)+"px";tip.style.top="8px";}}};}
+function buildHistoryCharts(){if(historyCharts.length)return;const axis={stroke:COLORS.axis,font:"12px "+getComputedStyle(document.body).fontFamily,grid:{stroke:COLORS.gridline,width:1,dash:[4,4]},ticks:{show:false}};const sync=uPlot.sync("bess-history");historyCharts=chartDefs.map(def=>{const el=$(def.id);return new uPlot({width:el.clientWidth||600,height:184,tzDate:toDate,legend:{show:false},cursor:{sync:{key:sync.key},drag:{x:false,y:false},points:{size:6}},scales:{x:{time:true,range:()=>[state.from,state.to]},y:{range:def.zero?rangeZero:rangePad}},axes:[{...axis,size:38},{...axis,size:50,values:(u,vals)=>vals.map(v=>fmt(v,0)+def.unit)}],series:[{},...def.series.map(s=>({label:s.name,stroke:s.color,width:2.5,spanGaps:false,points:{show:false},...(s.key==="solar_power"?{fill:"rgba(22,151,246,.08)"}:{})}))],plugins:[tooltip(def)]},[[],...def.series.map(()=>[])],el);});}
+function buildTrend(){if(trendChart)return;const el=$("trend-chart"),axis={stroke:COLORS.axis,font:"11px "+getComputedStyle(document.body).fontFamily,grid:{stroke:COLORS.gridline,width:1,dash:[4,4]},ticks:{show:false}};trendChart=new uPlot({width:el.clientWidth||600,height:190,tzDate:toDate,legend:{show:false},scales:{x:{time:true,range:()=>[state.to-state.trendHours*3600,state.to]},y:{range:rangeZero}},axes:[{...axis,size:36},{...axis,size:48,values:(u,vals)=>vals.map(v=>fmt(v,0)+" W")}],series:[{},{label:"Solar PV",stroke:COLORS.solar,width:2,fill:"rgba(22,151,246,.08)",spanGaps:false},{label:"Load",stroke:COLORS.load,width:2,spanGaps:false}],plugins:[tooltip({series:[{name:"Solar PV",unit:"W",digits:0},{name:"Load",unit:"W",digits:0}]})]},[[],[],[]],el);}
+function latestValue(values){if(!Array.isArray(values))return null;for(let i=values.length-1;i>=0;i--)if(ok(values[i]))return values[i];return null;}
+function renderLegend(def,data){const box=$(def.legend);box.replaceChildren(...def.series.map(s=>{const row=document.createElement("div");row.className="legend-row";const dot=document.createElement("i");dot.className="legend-dot";dot.style.setProperty("--series-color",s.color);const copy=document.createElement("div"),name=document.createElement("div"),value=document.createElement("div"),caption=document.createElement("small");name.className="legend-label";name.textContent=s.name;value.className="legend-value";const latestVal=latestValue(data[s.key]);value.textContent=latestVal==null?"—":fmt(latestVal,s.digits)+" "+s.unit;caption.className="latest-label";caption.textContent="Latest in selected period";value.append(caption);copy.append(name,value);row.append(dot,copy);return row;}));}
+function chartHasValues(def,data){return def.series.some(s=>Array.isArray(data[s.key])&&data[s.key].some(ok));}
+async function loadHistory(){if(!state.device||state.view!=="history")return;buildHistoryCharts();const hours=state.hours,resolution=state.resolution;history=null;historyCharts.forEach((chart,i)=>chart.setData([[],...chartDefs[i].series.map(()=>[])]));chartDefs.forEach(def=>{$(def.empty).textContent="Loading history…";$(def.empty).hidden=false;$(def.legend).replaceChildren();});$("export-csv").disabled=true;try{const {data,now}=await getJSON(`/api/history?${query()}&hours=${hours}&resolution=${resolution}`);if(hours!==state.hours||resolution!==state.resolution)return;history=data;state.to=now;state.from=now-hours*3600;historyCharts.forEach((chart,i)=>chart.setData([data.ts,...chartDefs[i].series.map(s=>data[s.key])]));chartDefs.forEach(def=>{$(def.empty).textContent=chartHasValues(def,data)?"":"No data available for the selected period";$(def.empty).hidden=chartHasValues(def,data);renderLegend(def,data);});$("export-csv").disabled=!data.ts?.length;}catch(e){chartDefs.forEach(def=>{$(def.empty).textContent=e.status?e.message:"History is temporarily unavailable";$(def.empty).hidden=false;});$("export-csv").disabled=true;}}
+async function loadTrend(){if(!state.device||state.view!=="dashboard")return;buildTrend();trendChart.setData([[],[],[]]);$("trend-empty").textContent="Loading trend data…";$("trend-empty").hidden=false;try{const hours=state.trendHours,{data,now}=await getJSON(`/api/history?${query()}&hours=${hours}&resolution=auto`);if(hours!==state.trendHours)return;state.to=now;trendChart.setData([data.ts,data.solar_power,data.load_power]);const has=data.ts?.length&&([...data.solar_power,...data.load_power].some(ok));$("trend-empty").textContent=has?"":"No data available for the selected period";$("trend-empty").hidden=!!has;}catch(_){$("trend-empty").textContent="Energy trends are temporarily unavailable";$("trend-empty").hidden=false;}}
+async function loadEvents(){if(!state.device)return;const box=$("event-list");try{const {data}=await getJSON("/api/events?"+query());if(!data.length){box.innerHTML='<div class="empty-state">No recent events</div>';return;}box.replaceChildren(...data.slice(0,4).map(event=>{const row=document.createElement("div");row.className="event-row";const statusFault=event.status===255,hasError=event.error_code!=null&&event.error_code!==0,icon=document.createElement("span");icon.className="event-icon "+(statusFault?"critical":hasError?"warning":"");icon.innerHTML=statusFault?"!":hasError?"△":"i";const copy=document.createElement("div"),title=document.createElement("div"),detail=document.createElement("div"),time=document.createElement("time");title.className="event-title";title.textContent=statusFault?"Device fault":hasError?"Battery error reported":"Device status changed";detail.className="event-detail";detail.textContent=[event.status!=null?"Status "+event.status:null,event.error_code!=null?"Battery error code "+event.error_code:null].filter(Boolean).join(" · ");time.className="event-time";time.dateTime=new Date(event.ts*1000).toISOString();time.textContent=new Date(event.ts*1000).toLocaleString([],{timeZone:"UTC",month:"short",day:"numeric",hour:"2-digit",minute:"2-digit",hourCycle:"h23"})+" UTC";copy.append(title,detail);row.append(icon,copy,time);return row;}));}catch(_){box.innerHTML='<div class="empty-state">Events are temporarily unavailable</div>';}}
+function csvCell(v){const s=String(v??"");return /[",\r\n]/.test(s)?'"'+s.replaceAll('"','""')+'"':s;}
+$("export-csv").addEventListener("click",()=>{if(!history?.ts?.length)return;const columns=[{key:"ts",name:"timestamp_utc"},{key:"solar_power",name:"solar_power_W"},{key:"grid_power",name:"grid_power_W"},{key:"load_power",name:"load_power_W"},{key:"bat_voltage",name:"battery_voltage_V"},{key:"bat_temp",name:"battery_temperature_C"}];const rows=[columns.map(c=>c.name).join(",")];for(let i=0;i<history.ts.length;i++)rows.push(columns.map(c=>csvCell(c.key==="ts"?new Date(history.ts[i]*1000).toISOString():history[c.key]?.[i])).join(","));const blob=new Blob(["\uFEFF"+rows.join("\r\n")],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),link=document.createElement("a");link.href=url;link.download=`bess-${state.device}-${state.hours}h-${state.resolution}.csv`;link.click();URL.revokeObjectURL(url);});
+$("history-period").addEventListener("change",e=>{state.hours=Number(e.target.value);localStorage.setItem("hours",state.hours);if(state.hours>2160&&state.resolution==="15m"){state.resolution="1h";$("history-resolution").value="1h";}loadHistory();});
+$("history-resolution").addEventListener("change",e=>{state.resolution=e.target.value;localStorage.setItem("resolution",state.resolution);loadHistory();});
+$("trend-period").addEventListener("change",e=>{state.trendHours=Number(e.target.value);localStorage.setItem("trendHours",state.trendHours);loadTrend();});
+function resizeCharts(){historyCharts.forEach((chart,i)=>{const width=$(chartDefs[i].id).clientWidth;if(width)chart.setSize({width,height:184});});if(trendChart){const width=$("trend-chart").clientWidth;if(width)trendChart.setSize({width,height:190});}}
+const resizeObserver=new ResizeObserver(()=>requestAnimationFrame(resizeCharts));document.querySelectorAll(".chart").forEach(el=>resizeObserver.observe(el));window.addEventListener("resize",resizeCharts);
+async function refreshAll(){if(refreshLock)return;refreshLock=true;try{await loadDevices();await pollLatest();if(state.view==="history")await loadHistory();else await Promise.all([loadTrend(),loadEvents()]);}catch(e){connError=true;renderFreshness();}finally{refreshLock=false;}}
+setInterval(()=>{if(!document.hidden)pollLatest();},LATEST_MS);setInterval(()=>{if(!document.hidden)refreshAll();},HISTORY_MS);document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshAll();});setInterval(renderFreshness,1000);
+$("history-period").value=String(state.hours);$("history-resolution").value=state.resolution;$("trend-period").value=String(state.trendHours);route();refreshAll();
 </script>
 </body>
 </html>
